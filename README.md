@@ -136,3 +136,7 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 - OCR for scanned documents and claim extraction proposals from documents, always created as unverified.
 - Token revocation, rate limiting, password reset.
 - Trigram index for entity resolution at scale.
+
+## Contact
+
+obywans@gmail.com
