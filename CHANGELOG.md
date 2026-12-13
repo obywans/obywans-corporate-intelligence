@@ -2,6 +2,12 @@
 
 Versioning follows Semantic Versioning. Each release lists what changed and what was verified.
 
+## 0.1.2 - 2026-12-14
+
+### Fixed
+
+- The README limitations no longer say the CI workflow was never run on GitHub; it has run (ruff and pytest).
+
 ## 0.1.1 - 2026-12-13
 - Renamed to Verbatix Corporate Intelligence; refreshed screenshots.
 - Verified: 37 offline tests and 2 live GLEIF tests pass, ruff clean, clean Docker Compose healthy. See docs/VERIFICATION.md.

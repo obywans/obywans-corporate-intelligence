@@ -127,7 +127,7 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 - No rate limiting, no password reset, no MFA.
 - The stored report text says "DRAFT until approved" even after approval; approval state is in the report record and UI.
 - Startup lines from uvicorn itself are plain text; application and request logs are JSON.
-- The CI workflow has not been run on GitHub.
+- The CI workflow (ruff and pytest) has run on GitHub Actions after the first push. `docs/VERIFICATION.md` records the state before that push.
 
 ## Roadmap
 
