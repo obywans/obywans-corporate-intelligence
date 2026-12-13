@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obywans Corporate Intelligence</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#1d2733;--mut:#667;--acc:#1f5fbf;--bd:#d7dce2}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{background:#14233a;color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1100px;margin:16px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:16px}input,select,textarea,button{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:4px}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}button.sec{background:#fff;color:var(--acc)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--bd);padding:5px 6px;text-align:left;vertical-align:top}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.row>*{flex:1;min-width:120px}.row>button{flex:0 0 auto}
+.tag{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;background:#e6ebf2}
+.verified{background:#d8f0dc}.unverified{background:#fff0c2}.inference{background:#dde7ff}.missing{background:#eee}
+.high{background:#f6c9c9}.medium{background:#ffe0b3}.low{background:#e8eef5}
+#msg{position:fixed;bottom:12px;right:12px;max-width:420px;background:#14233a;color:#fff;padding:8px 12px;border-radius:6px;display:none}
+iframe{width:100%;height:520px;border:1px solid var(--bd)}.mut{color:var(--mut)}.hide{display:none}
+</style></head><body>
+<header><b>Obywans Corporate Intelligence</b><span id="who"></span></header>
+<main>
+<div id="login" class="card"><h2>Sign in</h2><div class="row">
+<input id="email" type="email" placeholder="email" autocomplete="username"><input id="pw" type="password" placeholder="password" autocomplete="current-password">
+<button id="btnLogin">Sign in</button></div></div>
+<div id="app" class="hide">
+<div id="listView"><div class="card"><h2>Investigations</h2>
+<div class="row writer"><input id="newTitle" placeholder="New investigation title"><button id="btnNew">Create</button></div>
+<table id="invTable"></table></div></div>
+<div id="detailView" class="hide">
+<div class="card"><button class="sec" id="btnBack">&larr; Back</button> <b id="invTitle"></b></div>
+<div class="card writer"><h2>GLEIF ingestion</h2><div class="row"><input id="gleifQ" placeholder="LEI (20 chars) or company name">
+<button id="btnSearch" class="sec">Search GLEIF</button><button id="btnIngest">Ingest</button></div><div id="gleifRes" class="mut"></div></div>
+<div class="card"><h2>Claims</h2><div class="row writer"><input id="claimText" placeholder="Claim text"><select id="claimStatus">
+<option>unverified</option><option>inference</option><option>missing</option><option>verified</option></select>
+<input id="claimEv" placeholder="Evidence ids (e.g. 1,2)"><button id="btnClaim">Add claim</button></div><table id="claims"></table></div>
+<div class="card"><h2>Evidence</h2><div class="row writer"><input id="evSrc" placeholder="Source"><input id="evRef" placeholder="URL / reference">
+<input id="evDate" type="date" title="Date of the data"><button id="btnEv">Add evidence</button></div><table id="evidence"></table></div>
+<div class="card"><h2>Risk signals</h2><div class="row writer"><input id="riskCat" placeholder="Category"><select id="riskSev"><option>low</option><option>medium</option><option>high</option></select>
+<input id="riskDesc" placeholder="Description"><input id="riskEv" placeholder="Evidence ids (required)"><button id="btnRisk">Add risk</button></div><table id="risks"></table></div>
+<div class="card"><h2>Documents</h2><div class="row writer"><input id="docFile" type="file" accept=".pdf,.txt,.md"><button id="btnDoc">Upload</button></div><table id="docs"></table></div>
+<div class="card"><h2>Entity search</h2><div class="row"><input id="entQ" placeholder="Name (fuzzy)"><button id="btnEnt" class="sec">Search</button></div><table id="ents"></table></div>
+<div class="card"><h2>Reports</h2><div class="row writer"><button id="btnReport">Generate report</button></div><table id="reports"></table><iframe id="reportView" class="hide"></iframe></div>
+<div class="card"><h2>Audit trail</h2><table id="audit"></table></div>
+</div></div></main><div id="msg"></div>
+<script src="/app.js"></script></body></html>

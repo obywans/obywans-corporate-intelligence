@@ -1,0 +1,704 @@
+# Verification log
+
+Everything below was produced by running the commands shown, on 2026-12-13, on macOS (arm64) with Python 3.12.13, Docker engine 29.5.2 (colima) and PostgreSQL 16 containers. Admin password and tokens are masked. No output was edited except the masking and the truncation applied by the helper script (JSON bodies cut at the length noted by their end).
+
+## What was verified
+
+| Item | Result |
+|---|---|
+| Alembic migration (downgrade base, upgrade head, check) | passed |
+| pytest offline suite | 37 passed |
+| pytest live GLEIF tests | 2 passed |
+| ruff | passed |
+| docker compose from clean volumes (`down -v`, `up -d --build --wait`) | db and api healthy |
+| Real GLEIF ingestion through the compose stack (LEI and name) | worked |
+| HTTP errors 401, 403, 404, 409, 415, 422 via curl | observed (below) |
+| UI screenshots with Playwright (Chromium) | taken, in docs/screenshots |
+| AI summary against the live provider | NOT verified (no API key); mocked tests only |
+| GitHub Actions workflow | NOT run (no remote by instruction); YAML only |
+
+## Migrations
+
+```
+$ alembic downgrade base
+$ alembic upgrade head
+$ alembic current
+0001 (head)
+$ alembic check
+No new upgrade operations detected.
+```
+
+Tables present after `docker compose up` on an empty volume (migration run by the api container at start):
+
+```
+             List of relations
+ Schema |      Name       | Type  |  Owner  
+--------+-----------------+-------+---------
+ public | alembic_version | table | obywans
+ public | audit_log       | table | obywans
+ public | claim_evidence  | table | obywans
+ public | claims          | table | obywans
+ public | documents       | table | obywans
+ public | entities        | table | obywans
+ public | evidence        | table | obywans
+ public | investigations  | table | obywans
+ public | ownerships      | table | obywans
+ public | reports         | table | obywans
+ public | risk_evidence   | table | obywans
+ public | risk_signals    | table | obywans
+ public | users           | table | obywans
+```
+
+## Tests
+
+```
+$ pytest -v
+tests/test_auth.py::test_health PASSED
+tests/test_auth.py::test_login_and_me PASSED
+tests/test_auth.py::test_wrong_password_and_unknown_user_are_401 PASSED
+tests/test_auth.py::test_no_or_bad_token_is_401 PASSED
+tests/test_auth.py::test_password_is_hashed PASSED
+tests/test_auth.py::test_only_admin_manages_users PASSED
+tests/test_auth.py::test_viewer_cannot_write PASSED
+tests/test_auth.py::test_ui_is_served PASSED
+tests/test_claims_risks.py::test_verified_claim_requires_evidence PASSED
+tests/test_claims_risks.py::test_all_four_statuses_and_invalid PASSED
+tests/test_claims_risks.py::test_patch_to_verified_needs_evidence_and_is_audited PASSED
+tests/test_claims_risks.py::test_risk_signal_requires_evidence PASSED
+tests/test_claims_risks.py::test_evidence_from_other_investigation_rejected PASSED
+tests/test_claims_risks.py::test_viewer_cannot_write_and_missing_investigation_404 PASSED
+tests/test_documents.py::test_text_upload PASSED
+tests/test_documents.py::test_pdf_extraction PASSED
+tests/test_documents.py::test_rejects_bad_files PASSED
+tests/test_entities.py::test_create_and_get PASSED
+tests/test_entities.py::test_entity_resolution_blocks_duplicates_and_force_overrides PASSED
+tests/test_entities.py::test_search_ranks_similar_names PASSED
+tests/test_entities.py::test_normalize_handles_accents_and_suffixes PASSED
+tests/test_entities.py::test_ownership_validation PASSED
+tests/test_gleif.py::test_ingest_child_with_parent_chain PASSED
+tests/test_gleif.py::test_ingest_is_idempotent PASSED
+tests/test_gleif.py::test_missing_parent_becomes_missing_claim_with_evidence PASSED
+tests/test_gleif.py::test_ingest_by_name PASSED
+tests/test_gleif.py::test_ingest_errors PASSED
+tests/test_gleif.py::test_gleif_down_is_502 PASSED
+tests/test_gleif.py::test_inactive_lapsed_entity_yields_evidence_backed_risks PASSED
+tests/test_gleif.py::test_reingest_attaches_fresh_evidence_to_existing_claims PASSED
+tests/test_reports.py::test_report_sections_are_separated PASSED
+tests/test_reports.py::test_html_report_escapes_user_text PASSED
+tests/test_reports.py::test_approval_flow_and_roles PASSED
+tests/test_reports.py::test_report_versions_increment PASSED
+tests/test_reports.py::test_ai_enabled_output_is_labelled_inference PASSED
+tests/test_reports.py::test_ai_failure_degrades_explicitly PASSED
+tests/test_reports.py::test_ai_client_request_shape PASSED
+================= 37 passed, 2 deselected, 1 warning in 8.54s ==================
+
+$ pytest -v -m live      (real GLEIF API)
+tests/test_live_gleif.py::test_live_ingest_end_to_end PASSED
+tests/test_live_gleif.py::test_live_name_search PASSED
+================= 2 passed, 37 deselected, 1 warning in 1.93s ==================
+
+$ ruff check .
+All checks passed!
+```
+
+## Defects found and fixed while verifying
+
+- Entity name normalisation turned "S.A." into two tokens, so "Telefonica, S.A." and "TELEFONICA SA" did not match. Fixed (periods removed); covered by a test.
+- GLEIF full-text search ranks exact legal names poorly (a search for "Telefonica SA" did not return Telefonica SA in the first 5 hits). The client now queries the exact legal-name filter first, then full-text.
+- Re-ingesting the same LEI created duplicate evidence rows not linked to any claim. Re-ingest now attaches the fresh evidence to the existing claims (visible below as E1 and E4 both on each claim).
+- Tests picked up the developer's `.env` (bootstrap admin) and collided with fixtures. conftest now blanks those variables.
+- My first hand-written test PDF was malformed; the API correctly returned 422. Replaced by a generator that writes a valid xref table.
+
+## End-to-end run against the docker compose stack (live GLEIF)
+
+Base URL http://localhost:8000. The script performed the requests below in order.
+
+```
+$ docker compose ps
+SERVICE   STATUS
+api       Up 5 seconds (healthy)
+db        Up 11 seconds (healthy)
+
+$ curl http://localhost:8000/health
+HTTP 200
+{
+ "status": "ok"
+}
+
+$ curl http://localhost:8000/api/investigations  (no token)
+HTTP 401
+{
+ "detail": "Not authenticated"
+}
+
+$ POST /api/auth/login (wrong password)
+HTTP 401
+{
+ "detail": "Invalid credentials"
+}
+
+$ POST /api/auth/login (admin)
+HTTP 200 (token masked)
+
+$ POST /api/users (analyst, viewer)
+HTTP 201
+{
+ "id": 2,
+ "email": "analyst@example.com",
+ "role": "analyst"
+}
+HTTP 201
+{
+ "id": 3,
+ "email": "viewer@example.com",
+ "role": "viewer"
+}
+
+$ POST /api/users as analyst (expect 403)
+HTTP 403
+{
+ "detail": "Requires role: admin"
+}
+
+$ POST /api/users short password (expect 422)
+HTTP 422
+{
+ "detail": [
+  {
+   "type": "string_too_short",
+   "loc": [
+    "body",
+    "password"
+   ],
+   "msg": "String should have at least 12 characters",
+   "input": "short",
+   "ctx": {
+    "min_length": 12
+   }
+  }
+ ]
+}
+
+$ POST /api/investigations as viewer (expect 403)
+HTTP 403
+{
+ "detail": "Requires role: analyst or admin"
+}
+
+$ POST /api/investigations empty title (expect 422)
+HTTP 422
+{
+ "detail": [
+  {
+   "type": "string_too_short",
+   "loc": [
+    "body",
+    "title"
+   ],
+   "msg": "String should have at least 1 character",
+   "input": "",
+   "ctx": {
+    "min_length": 1
+   }
+  }
+ ]
+}
+
+$ POST /api/investigations as analyst
+HTTP 201
+{
+ "id": 1,
+ "title": "BE-terna Automation AG ownership check",
+ "description": "",
+ "subject_entity_id": null,
+ "status": "open",
+ "created_by": 2,
+ "created_at": "2026-12-13T20:31:36.535416Z"
+}
+
+$ GET /api/investigations/9999 (expect 404)
+HTTP 404
+{
+ "detail": "Investigation 9999 not found"
+}
+
+$ POST ingest/gleif lei=5067006V17V2546PTO87 (LIVE GLEIF)
+HTTP 200
+{
+ "entity_id": 1,
+ "lei": "5067006V17V2546PTO87",
+ "name": "BE-terna Automation AG",
+ "new_claims": 6,
+ "parents": {
+  "direct": "549300EEJH4FEPDBBR25",
+  "ultimate": "549300EEJH4FEPDBBR25"
+ },
+ "retrieved_at": "2026-12-13T20:31:36.600799+00:00",
+ "source": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87"
+}
+
+$ POST ingest/gleif same LEI again (idempotent: new_claims 0)
+HTTP 200
+{
+ "entity_id": 1,
+ "lei": "5067006V17V2546PTO87",
+ "name": "BE-terna Automation AG",
+ "new_claims": 0,
+ "parents": {
+  "direct": "549300EEJH4FEPDBBR25",
+  "ultimate": "549300EEJH4FEPDBBR25"
+ },
+ "retrieved_at": "2026-12-13T20:31:37.624022+00:00",
+ "source": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87"
+}
+
+$ POST ingest/gleif name=TELEFONICA SA (LIVE GLEIF, name resolution)
+HTTP 200
+{
+ "entity_id": 2,
+ "lei": "549300EEJH4FEPDBBR25",
+ "name": "TELEFONICA SA",
+ "new_claims": 6,
+ "parents": {},
+ "retrieved_at": "2026-12-13T20:31:39.663933+00:00",
+ "source": "https://api.gleif.org/api/v1/lei-records/549300EEJH4FEPDBBR25"
+}
+
+$ POST ingest/gleif unknown LEI (expect 404)
+HTTP 404
+{
+ "detail": "LEI 00000000000000000000 not found in GLEIF"
+}
+
+$ POST ingest/gleif malformed LEI (expect 422)
+HTTP 422
+{
+ "detail": [
+  {
+   "type": "string_pattern_mismatch",
+   "loc": [
+    "body",
+    "lei"
+   ],
+   "msg": "String should match pattern '^[A-Za-z0-9]{20}$'",
+   "input": "BAD",
+   "ctx": {
+    "pattern": "^[A-Za-z0-9]{20}$"
+   }
+  }
+ ]
+}
+
+$ GET claims
+HTTP 200
+[
+ {
+  "id": 1,
+  "investigation_id": 1,
+  "entity_id": 1,
+  "text": "Legal name is BE-terna Automation AG (LEI 5067006V17V2546PTO87).",
+  "status": "verified",
+  "evidence": [
+   {
+    "id": 1,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:36.600799Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+    "document_id": null,
+    "entity_id": 1
+   },
+   {
+    "id": 4,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:37.624022Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+    "document_id": null,
+    "entity_id": 1
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "investigation_id": 1,
+  "entity_id": 1,
+  "text": "Legal address: The Circle 23, 8058, Zürich, CH.",
+  "status": "verified",
+  "evidence": [
+   {
+    "id": 1,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:36.600799Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+    "document_id": null,
+    "entity_id": 1
+   },
+   {
+    "id": 4,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:37.624022Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+    "document_id": null,
+    "entity_id": 1
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "investigation_id": 1,
+  "entity_id": 1,
+  "text": "Entity status in GLEIF is ACTIVE; LEI registration status is ISSUED (corroboration: FULLY_CORROBORATED).",
+  "status": "verified",
+  "evidence": [
+   {
+    "id": 1,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:36.600799Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+    "document_id": null,
+    "entity_id": 1
+   },
+   {
+    "id": 4,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:37.624022Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+    "document_id": null,
+    "entity_id": 1
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "investigation_id": 1,
+  "entity_id": 1,
+  "text": "Business register number CHE316803667 (registration authority RA000548).",
+  "status": "verified",
+  "evidence": [
+   {
+    "id": 1,
+    "investigation_id": 1,
+    "source": "GLEIF lei-records",
+    "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+    "retrieved_at": "2026-12-13T20:31:36.600799Z",
+    "data_date": "2025-12-23T09:51:40Z",
+    "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\":
+
+$ GET evidence (first 2500 chars)
+HTTP 200
+[
+ {
+  "id": 1,
+  "investigation_id": 1,
+  "source": "GLEIF lei-records",
+  "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87",
+  "retrieved_at": "2026-12-13T20:31:36.600799Z",
+  "data_date": "2025-12-23T09:51:40Z",
+  "excerpt": "{\"lei\": \"5067006V17V2546PTO87\", \"legalName\": \"BE-terna Automation AG\", \"status\": \"ACTIVE\", \"registrationStatus\": \"ISSUED\", \"corroborationLevel\": \"FULLY_CORROBORATED\", \"registeredAs\": \"CHE316803667\", \"jurisdiction\": \"CH\"}",
+  "document_id": null,
+  "entity_id": 1
+ },
+ {
+  "id": 2,
+  "investigation_id": 1,
+  "source": "GLEIF relationship-records",
+  "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87/direct-parent-relationship",
+  "retrieved_at": "2026-12-13T20:31:37.011688Z",
+  "data_date": "2025-12-23T09:51:40Z",
+  "excerpt": "{\"type\": \"IS_DIRECTLY_CONSOLIDATED_BY\", \"status\": \"ACTIVE\", \"child\": \"5067006V17V2546PTO87\", \"parent\": \"549300EEJH4FEPDBBR25\", \"periods\": [{\"startDate\": \"2025-01-01T00:00:00Z\", \"endDate\": \"2025-12-31T00:00:00Z\", \"type\": \"ACCOUNTING_PERIOD\"}, {\"startDate\": \"2022-06-09T00:00:00Z\", \"type\": \"RELATIONSHIP_PERIOD\"}, {\"startDate\": \"2024-01-01T00:00:00Z\", \"endDate\": \"2024-12-31T00:00:00Z\", \"type\": \"DOCUMENT_FILING_PERIOD\"}], \"corroborationReference\": \"https://www.telefonica.com/en/shareholders-investors/financial-reports/annual-report/ (p. 161)\"}",
+  "document_id": null,
+  "entity_id": 2
+ },
+ {
+  "id": 3,
+  "investigation_id": 1,
+  "source": "GLEIF relationship-records",
+  "reference": "https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87/ultimate-parent-relationship",
+  "retrieved_at": "2026-12-13T20:31:37.268511Z",
+  "data_date": "2025-12-23T09:51:40Z",
+  "excerpt": "{\"type\": \"IS_ULTIMATELY_CONSOLIDATED_BY\", \"status\": \"ACTIVE\", \"child\": \"5067006V17V2546PTO87\", \"parent\": \"549300EEJH4FEPDBBR25\", \"periods\": [{\"startDate\": \"2025-01-01T00:00:00Z\", \"endDate\": \"2025-12-31T00:00:00Z\", \"type\": \"ACCOUNTING_PERIOD\"}, {\"startDate\": \"2022-06-09T00:00:00Z\", \"type\": \"RELATIONSHIP_PERIOD\"}, {\"startDate\": \"2024-01-01T00:00:00Z\", \"endDate\": \"2024-12-31T00:00:00Z\", \"type\": \"DOCUMENT_FILING_PERIOD\"}], \"corroborationReference\": \"https://www.telefonica.com/en/shareholders-investors/financial-reports/annual-report/ (p. 161)\"}",
+  "document_id": null,
+  "entity_id": 2
+ },
+ {
+  "id": 4,
+  "investigation_id": 1,
+  "source": "GLEIF lei-records",
+  "
+
+$ GET risks
+HTTP 200
+[]
+
+$ GET /api/entities/search?q=Telefonica SA (fuzzy resolution)
+HTTP 200
+[
+ {
+  "entity": {
+   "id": 2,
+   "kind": "company",
+   "name": "TELEFONICA SA",
+   "lei": "549300EEJH4FEPDBBR25",
+   "country": "ES",
+   "jurisdiction": "ES",
+   "status": "ACTIVE",
+   "registration_id": "A28015865",
+   "created_at": "2026-12-13T20:31:37.260479Z"
+  },
+  "score": 100.0,
+  "decision": "match"
+ }
+]
+
+$ GET /api/entities/2/ownerships
+HTTP 200
+[
+ {
+  "id": 1,
+  "owner_id": 2,
+  "owned_id": 1,
+  "percentage": null,
+  "as_of": "2022-06-09",
+  "relation_type": "IS_DIRECTLY_CONSOLIDATED_BY",
+  "evidence_id": 2,
+  "investigation_id": 1
+ },
+ {
+  "id": 2,
+  "owner_id": 2,
+  "owned_id": 1,
+  "percentage": null,
+  "as_of": "2022-06-09",
+  "relation_type": "IS_ULTIMATELY_CONSOLIDATED_BY",
+  "evidence_id": 3,
+  "investigation_id": 1
+ }
+]
+
+$ POST claims verified without evidence (expect 422)
+HTTP 422
+{
+ "detail": "A verified claim needs at least one evidence item"
+}
+
+$ POST risks without evidence (expect 422)
+HTTP 422
+{
+ "detail": [
+  {
+   "type": "too_short",
+   "loc": [
+    "body",
+    "evidence_ids"
+   ],
+   "msg": "List should have at least 1 item after validation, not 0",
+   "input": [],
+   "ctx": {
+    "field_type": "List",
+    "min_length": 1,
+    "actual_length": 0
+   }
+  }
+ ]
+}
+
+$ POST claim unverified + inference
+HTTP 201
+{
+ "id": 13,
+ "investigation_id": 1,
+ "entity_id": null,
+ "text": "Management may overlap with a related party (unconfirmed lead)",
+ "status": "unverified",
+ "evidence": []
+}
+HTTP 201
+{
+ "id": 14,
+ "investigation_id": 1,
+ "entity_id": 1,
+ "text": "Likely group member by shared parent LEI",
+ "status": "inference",
+ "evidence": []
+}
+
+$ POST documents (txt upload)
+HTTP 201
+{
+ "id": 1,
+ "investigation_id": 1,
+ "filename": "oci_note.txt",
+ "content_type": "text/plain",
+ "sha256": "90e67eac69f9883125afa80422b32890a4e26c105fa7ee7c63c6a7a5c25cbaaa",
+ "chars": 86,
+ "created_at": "2026-12-13T20:31:41.046371Z"
+}
+
+$ POST documents (exe, expect 415)
+HTTP 415
+{
+ "detail": "Only PDF and plain text documents are supported"
+}
+
+$ POST reports (generate)
+HTTP 201
+{
+ "id": 1,
+ "investigation_id": 1,
+ "version": 1,
+ "status": "draft",
+ "ai_status": "unavailable",
+ "created_by": 2,
+ "created_at": "2026-12-13T20:31:41.107012Z",
+ "approved_by": null,
+ "approved_at": null,
+ "markdown": "# Executive report: BE-terna Automation AG ownership check\n\n- Investigation: #1\n- Subject: BE-terna Automation AG\n- Generated: 2026-12-13 20:31 UTC\n- Status: DRAFT until approved by a human reviewer\n\n## 1. Verified facts (10)\n\n- Legal name is BE-terna Automation AG (LEI 5067006V17V2546PTO87). [E1] [E4]\n- Legal address: The Circle 23, 8058, Zürich, CH. [E1] [E4]\n- E
+
+$ GET /api/reports/1 markdown
+# Executive report: BE-terna Automation AG ownership check
+
+- Investigation: #1
+- Subject: BE-terna Automation AG
+- Generated: 2026-12-13 20:31 UTC
+- Status: DRAFT until approved by a human reviewer
+
+## 1. Verified facts (10)
+
+- Legal name is BE-terna Automation AG (LEI 5067006V17V2546PTO87). [E1] [E4]
+- Legal address: The Circle 23, 8058, Zürich, CH. [E1] [E4]
+- Entity status in GLEIF is ACTIVE; LEI registration status is ISSUED (corroboration: FULLY_CORROBORATED). [E1] [E4]
+- Business register number CHE316803667 (registration authority RA000548). [E1] [E4]
+- BE-terna Automation AG is directly consolidated by TELEFONICA SA (LEI 549300EEJH4FEPDBBR25); GLEIF reports accounting consolidation and gives no ownership percentage. [E2] [E5]
+- BE-terna Automation AG is ultimately consolidated by TELEFONICA SA (LEI 549300EEJH4FEPDBBR25); GLEIF reports accounting consolidation and gives no ownership percentage. [E3] [E6]
+- Legal name is TELEFONICA SA (LEI 549300EEJH4FEPDBBR25). [E7]
+- Legal address: GRAN VIA 28, 28013, MADRID, ES. [E7]
+- Entity status in GLEIF is ACTIVE; LEI registration status is ISSUED (corroboration: FULLY_CORROBORATED). [E7]
+- Business register number A28015865 (registration authority RA000535). [E7]
+
+## 2. Unverified claims (1)
+
+- Management may overlap with a related party (unconfirmed lead) (no evidence)
+
+## 3. Inferences (1)
+
+- Likely group member by shared parent LEI (no evidence)
+
+## 4. Missing information (2)
+
+- No direct parent is published; GLEIF reporting exception reason: NON_CONSOLIDATING. [E8]
+- No ultimate parent is published; GLEIF reporting exception reason: NON_CONSOLIDATING. [E9]
+
+## 5. Ownership and control (2)
+
+| Owner | Owned | % | As of | Type | Evidence |
+|---|---|---|---|---|---|
+| TELEFONICA SA | BE-terna Automation AG | not reported | 2022-06-09 | IS_DIRECTLY_CONSOLIDATED_BY | [E2] |
+| TELEFONICA SA | BE-terna Automation AG | not reported | 2022-06-09 | IS_ULTIMATELY_CONSOLIDATED_BY | [E3] |
+
+## 6. Risk signals (0)
+
+- None.
+
+## 7. AI summary (INFERENCE, not verified fact)
+
+AI summary not available (no AI provider configured).
+
+## 8. Evidence index (9)
+
+- [E1] GLEIF lei-records | https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87 | retrieved 2026-12-13 20:31 UTC | data date 2025-12-23
+- [E2] GLEIF relationship-records | https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87/direct-parent-relationship | retrieved 2026-12-13 20:31 UTC | data date 2025-12-23
+- [E3] GLEIF relationship-records | https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87/ultimate-parent-relationship | retrieved 2026-12-13 20:31 UTC | data date 2025-12-23
+- [E4] GLEIF lei-records | https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87 | retrieved 2026-12-13 20:31 UTC | data date 2025-12-23
+- [E5] GLEIF relationship-records | https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87/direct-parent-relationship | retrieved 2026-12-13 20:31 UTC | data date 2025-12-23
+- [E6] GLEIF relationship-records | https://api.gleif.org/api/v1/lei-records/5067006V17V2546PTO87/ultimate-parent-relationship | retrieved 2026-12-13 20:31 UTC | data date 2025-12-23
+- [E7] GLEIF lei-records | https://api.gleif.org/api/v1/lei-records/549300EEJH4FEPDBBR25 | retrieved 2026-12-13 20:31 UTC | data date 2026-09-28
+- [E8] GLEIF reporting-exceptions | https://api.gleif.org/api/v1/lei-records/549300EEJH4FEPDBBR25/direct-parent-reporting-exception | retrieved 2026-12-13 20:31 UTC | data date unknown
+- [E9] GLEIF reporting-exceptions | https://api.gleif.org/api/v1/lei-records/549300EEJH4FEPDBBR25/ultimate-parent-reporting-exception | retrieved 2026-12-13 20:31 UTC | data date unknown
+
+## 9. Documents (1)
+
+- oci_note.txt (sha256 90e67eac69f98831...)
+
+
+$ POST reports/1/approve as viewer (expect 403)
+HTTP 403
+{
+ "detail": "Requires role: analyst or admin"
+}
+
+$ POST reports/1/approve as analyst
+HTTP 200
+{
+ "id": 1,
+ "investigation_id": 1,
+ "version": 1,
+ "status": "approved",
+ "ai_status": "unavailable",
+ "created_by": 2,
+ "created_at": "2026-12-13T20:31:41.107012Z",
+ "approved_by": 2,
+ "approved_at": "2026-12-13T20:31:41.187589Z",
+ "markdown": "# Executive report: BE-terna Automation AG ownership check\n\n- Investigation: #1\n- Subject: BE-terna Automation AG\n- Generated: 2026-12-13 20:31 UTC\n- Status: DRAFT until approved by a human reviewer\n\n## 1. Verified facts (10)\n\n- Legal name is BE-terna Automation AG (LEI 5067006V17V2546PTO87). [E1] [E4]\n- Legal address: The Circle 23, 8058, Zürich, CH. [E1] [E4]\n- Entity status in GLEIF is ACTIVE; LEI registration status is ISSUED (corroboration: FULLY_CORROBORATED). [E1] [E4]\n- Business register number CHE316803667 (registration authority RA000548). [E1] [E4]\n- BE-terna Automation AG is directly consolidated by TELEFONICA SA (LEI 549300EEJH4FEPDBBR25); GLEIF reports accounting consolidation and gives no ownership percentage. [E2] [E5]\n- BE-terna Automation AG is ultimately consolidated by TELEFONICA SA (LEI 549300EEJH4FEPDBBR25); GLEIF reports accounting consolidation and gives no ownership percentage. [E3] [E6]\n- Legal name is TELEFONICA SA (LEI 549300EEJH4FEPDBBR25). [E7]\n- Legal address: GRAN VIA 28, 28013, MADRID, ES. [E7]\n- Entity status in GLEIF is ACTIVE; LEI registration status is ISSUED (corroboration: FULLY_CORROBORATED). [E7]\n- Business register number A28015865 (registration authority RA000535). [E7]\n\n
+
+$ POST reports/1/approve again (expect 409)
+HTTP 409
+{
+ "detail": "Report already approved"
+}
+
+$ GET reports/9999/approve (expect 404)
+HTTP 404
+{
+ "detail": "Report 9999 not found"
+}
+
+$ GET /api/reports/1/html (first 400 chars)
+<!doctype html><html><head><meta charset='utf-8'><title>Report</title><style>body{font-family:system-ui;max-width:900px;margin:2rem auto;line-height:1.5}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style></head><body><h1>Executive report: BE-terna Automation AG ownership check</h1>
+<ul>
+<li>Investigation: #1</li>
+<li>Subject: BE-terna Automation AG</li>
+<li>Generate
+
+$ GET /api/investigations/1/audit
+1 2026-12-13T20:31:36 create_investigation investigation 1 user 2
+2 2026-12-13T20:31:37 ingest_gleif entity 1 user 2
+3 2026-12-13T20:31:38 ingest_gleif entity 1 user 2
+4 2026-12-13T20:31:40 ingest_gleif entity 2 user 2
+5 2026-12-13T20:31:40 add_claim claim 13 user 2
+6 2026-12-13T20:31:41 add_claim claim 14 user 2
+7 2026-12-13T20:31:41 upload_document document 1 user 2
+8 2026-12-13T20:31:41 generate_report report 1 user 2
+9 2026-12-13T20:31:41 approve_report report 1 user 2
+
+$ docker compose logs api (structured JSON logs, last 4)
+{"ts": "2026-12-13T20:31:41.214881+00:00", "level": "INFO", "logger": "app", "msg": "request", "request_id": "fbbc0e1bdf45", "method": "POST", "path": "/api/reports/1/approve", "status": 409, "ms": 1.6}
+{"ts": "2026-12-13T20:31:41.241296+00:00", "level": "INFO", "logger": "app", "msg": "request", "request_id": "7dc89f174c78", "method": "POST", "path": "/api/reports/9999/approve", "status": 404, "ms": 1.7}
+{"ts": "2026-12-13T20:31:41.267652+00:00", "level": "INFO", "logger": "app", "msg": "request", "request_id": "532685619518", "method": "GET", "path": "/api/reports/1/html", "status": 200, "ms": 1.5}
+{"ts": "2026-12-13T20:31:41.276889+00:00", "level": "INFO", "logger": "app", "msg": "request", "request_id": "b07e85d65d2a", "method": "GET", "path": "/api/investigations/1/audit", "status": 200, "ms": 2.0}
+```
+
+## UI
+
+Playwright (Chromium headless) logged in through the form, opened the investigation, opened the report viewer and ran an entity search. Result printed by the script: 14 claim rows, 9 audit rows, report iframe visible, entity search first result "TELEFONICA SA", no browser console errors.
+
+- docs/screenshots/01-investigations.png
+- docs/screenshots/02-investigation-detail.png
+
+Not tested in the UI: the viewer role view, document upload button, evidence/risk forms, report approve button (the API behind them is covered by pytest and curl above).
