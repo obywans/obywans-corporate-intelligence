@@ -1,4 +1,4 @@
-# Obywans Corporate Intelligence
+# Verbatix Corporate Intelligence
 
 A corporate due-diligence backend and light web UI. It models companies, people and ownership links, and forces every claim and risk signal to point at evidence (source reference, retrieval date, date of the data). Reports are generated from the stored data, keep verified facts, unverified claims, inferences and missing information in separate sections, and need explicit human approval.
 

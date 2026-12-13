@@ -46,4 +46,4 @@ def test_viewer_cannot_write(client, viewer):
 
 def test_ui_is_served(client):
     r = client.get("/")
-    assert r.status_code == 200 and "Obywans Corporate Intelligence" in r.text
+    assert r.status_code == 200 and "Verbatix Corporate Intelligence" in r.text

@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Obywans Corporate Intelligence", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Verbatix Corporate Intelligence", version="0.1.1", lifespan=lifespan)
 
 
 @app.middleware("http")

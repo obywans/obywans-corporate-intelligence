@@ -5,8 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 authors = [{ name = "Hudisteanu Marius" }]
 license = { text = "MIT" }
-name = "obywans-corporate-intelligence"
-version = "0.1.0"
+name = "verbatix-corporate-intelligence"
+version = "0.1.1"
 description = "Corporate intelligence platform: entities, ownership, evidence-backed claims and risk signals, GLEIF ingestion and reviewed reports."
 requires-python = ">=3.12"
 dependencies = [
