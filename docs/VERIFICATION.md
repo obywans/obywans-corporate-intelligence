@@ -15,7 +15,7 @@ Everything below was produced by running the commands shown, on 2026-12-13, on m
 | HTTP errors 401, 403, 404, 409, 415, 422 via curl | observed (below) |
 | UI screenshots with Playwright (Chromium) | taken, in docs/screenshots |
 | AI summary against the live provider | NOT verified (no API key); mocked tests only |
-| GitHub Actions workflow | NOT run (no remote by instruction); YAML only |
+| GitHub Actions workflow | Not run when this document was written (no remote). It ran later on GitHub: see "Update 2026-12-14" at the end |
 
 ## Migrations
 
@@ -752,3 +752,18 @@ All checks passed!
 UI: Playwright (Chromium headless shell 160, playwright 1.66.0) logged in as the analyst, opened the investigation and the report viewer. Printed by the script: page title and header "Verbatix Corporate Intelligence", 7 rows in the claims table (header plus 6 claims), 6 rows in the audit table (header plus 5 entries), report iframe visible, no browser console errors. Both screenshots in docs/screenshots were replaced and checked by eye.
 
 Not re-run: the curl error-code checks and the Alembic downgrade/upgrade steps from the sections above; the compose start ran the migration (`alembic upgrade head`) without error.
+
+## Update 2026-12-14: GitHub Actions
+
+The sections above were written before the repository existed on GitHub, so the workflow in `.github/workflows/ci.yml` had not run. The repository has been public since 2026-12-13. The workflow runs on every push. Result read from the GitHub Actions run list on 2026-12-14: 6 of 6 runs finished with `success`.
+
+| Workflow | Event | Result | Started | Commit | Run id |
+|---|---|---|---|---|---|
+| CI | push | success | 2026-12-13 20:34:24 UTC | a5916a3 | 49160445173 |
+| CI | push | success | 2026-12-13 20:34:25 UTC | a5916a3 | 49160445939 |
+| CI | push | success | 2026-12-13 20:48:18 UTC | 41b0859 | 49161918442 |
+| CI | push | success | 2026-12-13 20:48:19 UTC | 41b0859 | 49161920965 |
+| CI | push | success | 2026-12-13 23:05:11 UTC | 6fbd1b4 | 49176477828 |
+| CI | push | success | 2026-12-13 23:05:13 UTC | 6fbd1b4 | 49176481432 |
+
+This update records only the workflow outcome. It does not repeat the local checks above, and it does not change them.
