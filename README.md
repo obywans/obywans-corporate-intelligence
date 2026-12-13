@@ -58,6 +58,78 @@ curl http://localhost:8000/health
 
 `docker-compose.yml` runs `db` (postgres:16, `pg_isready` healthcheck) and `api`. The API container runs `alembic upgrade head` before starting, has its own HTTP healthcheck, runs as a non-root user, and the database port is not published to the host.
 
+## Run on Windows, macOS and Linux
+
+The API runs in Docker on all three systems, or from source with Python 3.12 and PostgreSQL 16.
+
+Docker Desktop (Windows, macOS) or Docker Engine (Linux), from a checkout:
+
+```bash
+# macOS, Linux (bash)
+cp .env.example .env
+```
+
+```powershell
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+
+Edit `.env`: set `POSTGRES_PASSWORD`, `SECRET_KEY` and `BOOTSTRAP_ADMIN_*`. Then run the same command on every system:
+
+```bash
+docker compose up -d --build --wait
+```
+
+Use the published image instead of a local build. The image supports linux/amd64 and linux/arm64 (Apple silicon, ARM servers). It is built by `.github/workflows/publish-image.yml` when a `v*` tag is pushed:
+
+```bash
+docker compose -f docker-compose.image.yml up -d --wait
+```
+
+Set `VERBATIX_IMAGE_TAG` to pin a version. Set `VERBATIX_API_PORT` to change the host port (default 8000).
+
+From source, with a PostgreSQL 16 database that you started yourself:
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate     # macOS, Linux
+pip install -e ".[dev]"
+cp .env.example .env
+alembic upgrade head
+uvicorn app.main:app
+```
+
+```powershell
+py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1       # Windows (PowerShell)
+pip install -e ".[dev]"
+Copy-Item .env.example .env
+alembic upgrade head
+uvicorn app.main:app
+```
+
+## AI platforms
+
+Two routes exist. Details, the authentication flow and the safety limits are in `docs/AI_PLATFORMS.md`.
+
+1. OpenAPI: import `http://localhost:8000/openapi.json` as an HTTP tool or action in any platform that accepts OpenAPI. Use Bearer authentication.
+2. MCP server (stdio): `pip install ".[mcp]"` adds the command `verbatix-ci-mcp`. Add it to an MCP client:
+
+```json
+{
+  "mcpServers": {
+    "verbatix": {
+      "command": "verbatix-ci-mcp",
+      "env": {
+        "VERBATIX_API_URL": "http://localhost:8000",
+        "VERBATIX_API_EMAIL": "ai-reader@example.com",
+        "VERBATIX_API_PASSWORD": "replace-with-the-real-password"
+      }
+    }
+  }
+}
+```
+
+Use `VERBATIX_API_TOKEN` instead of the email and password pair if you prefer a token. The server has 12 tools: search, read, GLEIF search, GLEIF ingestion, create investigation and generate draft report.
+
 ## Configuration
 
 | Variable | Purpose |
@@ -104,7 +176,7 @@ pytest -m live            # calls the real GLEIF API
 ruff check .
 ```
 
-`DATABASE_URL` defaults to the container above when unset. The CI workflow (`.github/workflows/ci.yml`) runs ruff and pytest against a PostgreSQL service container.
+`DATABASE_URL` defaults to the container above when unset. The CI workflow (`.github/workflows/ci.yml`) runs ruff and pytest against a PostgreSQL service container, and runs ruff plus a database-free smoke test (`scripts/smoke.py`) on Ubuntu, Windows and macOS.
 
 The AI client is tested against a mocked HTTP transport only; see limitations.
 
@@ -114,6 +186,8 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 - JWT (HS256) with expiry. The server refuses to start with a short or placeholder `SECRET_KEY`.
 - Role checks are enforced per route (viewer read-only; analyst write and approve; admin also manages users).
 - Input is validated with pydantic. Report HTML is rendered with raw HTML disabled, and the UI escapes all values it inserts.
+- The MCP server has no approval tool, no user-management tool and no delete tool. A report made through MCP is always a draft. A human approves it.
+- The MCP server never prints the password or the token. Use a separate API user per AI platform, with the lowest role that works.
 - No secrets in the repository. `.env` is git-ignored; `.env.example` holds placeholders only.
 
 ## Limitations
@@ -128,6 +202,11 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 - The stored report text says "DRAFT until approved" even after approval; approval state is in the report record and UI.
 - Startup lines from uvicorn itself are plain text; application and request logs are JSON.
 - The CI workflow (ruff and pytest) has run on GitHub Actions after the first push. `docs/VERIFICATION.md` records the state before that push.
+
+- The MCP server supports stdio only. There is no hosted endpoint.
+- The MCP server was tested only with the official MCP Python SDK client, not with a commercial AI product.
+- The OpenAPI route needs a network path from the AI platform to your API. This project does not host one.
+- The multi-arch image workflow and the Windows and macOS CI jobs exist in the repository. Their results are not recorded here until they have run on GitHub.
 
 ## Roadmap
 

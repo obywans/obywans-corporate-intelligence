@@ -767,3 +767,53 @@ The sections above were written before the repository existed on GitHub, so the 
 | CI | push | success | 2026-12-13 23:05:13 UTC | 6fbd1b4 | 49176481432 |
 
 This update records only the workflow outcome. It does not repeat the local checks above, and it does not change them.
+
+## MCP server and platform packaging (2026-12-14)
+
+Environment: macOS arm64 host, Docker 29.10.2 (Colima), Python 3.12.13, `mcp` 2.3.0 (official Python SDK).
+
+### Test suite
+
+```
+$ ruff check .
+All checks passed!
+$ pytest -q
+46 passed, 2 deselected in 11.50s   (37 earlier offline tests + 8 MCP tests + 1 OpenAPI test; 2 live GLEIF tests deselected, not re-run)
+```
+
+The new tests (`tests/test_mcp.py`, `tests/test_openapi.py`) open an in-memory MCP client session against the real FastAPI app (httpx ASGI transport) and the real PostgreSQL test database. They cover every tool, the password login and the refresh after a `401`, a bad token, a wrong password (the password is not in the error text), an unreachable API, `403` for the viewer role on all three write tools, `404` and input-validation errors, and the rule that a generated report stays a draft. They also check that the tool list has exactly 12 tools and none for approval or users.
+
+### Real stdio check against the live stack
+
+```
+$ COMPOSE_PROJECT_NAME=vci-mcp VERBATIX_API_PORT=18001 docker compose up -d --build --wait
+ Container vci-mcp-db-1 Healthy
+ Container vci-mcp-api-1 Healthy
+$ curl -s localhost:18001/health
+{"status":"ok"}
+$ python e2e.py .env .venv/bin/verbatix-ci-mcp      # SDK stdio client; spawns the console script with VERBATIX_API_URL=http://localhost:18001 and the bootstrap admin email and password
+initialize: server = verbatix-corporate-intelligence 0.2.0 | protocol 2025-11-25
+list_tools: 12 ['create_investigation', 'generate_report', 'get_entity', 'get_report', 'ingest_gleif', 'list_claims', 'list_evidence', 'list_investigations', 'list_risks'
+create_investigation: is_error=False { "id": 4, "title": "MCP stdio check", "description": "", "subject_entity_id": null, "status": "open", "created_by": 1, "created_at":
+search_gleif: is_error=False { "results": [ { "lei": "5067006V17V2546PTO87", "name": "BE-terna Automation AG", "country": "CH", "status": "ACTIVE" } ] }
+ingest_gleif: is_error=False { "entity_id": 1, "lei": "5067006V17V2546PTO87", "name": "BE-terna Automation AG", "new_claims": 6, "parents": { "direct": "549300EEJH4FEPDBB
+list_claims: is_error=False { "results": [ { "id": 19, "investigation_id": 4, "entity_id": 1, "text": "Legal name is BE-terna Automation AG (LEI 5067006V17V2546PTO87).", 
+list_risks: is_error=False { "results": [] }
+generate_report: is_error=False { "id": 4, "investigation_id": 4, "version": 1, "status": "draft", "ai_status": "unavailable", "created_by": 1, "created_at": "2026-12-13T
+get_report: is_error=False status=draft markdown_chars=1744
+get_report(404): is_error=True Error executing tool get_report: Not found: Report 99999 not found
+```
+
+The script uses `mcp.Client` with `StdioServerParameters` (initialize handshake, `list_tools`, then `call_tool`). Output lines are shortened to 170 characters. The ingest call reached the real GLEIF API. The server's stderr during the run had 10 lines and none contained the password (checked with `grep -cF`, count 0). Then `docker compose down` stopped this stack (project `vci-mcp` only).
+
+### Image architectures
+
+- `docker compose build` produced a linux/arm64 image (native on this host) and the stack above ran on it.
+- `docker buildx build --platform linux/amd64 .` also built successfully here (emulated), and `docker image inspect` reported `amd64`.
+- `uv pip compile pyproject.toml --python-version 3.12 --python-platform {x86_64,aarch64}-unknown-linux-gnu --only-binary :all:` resolved for both platforms. Compiled dependencies (psycopg-binary, bcrypt, pydantic-core, rapidfuzz, uvloop, httptools, watchfiles) have wheels for both.
+
+### Not verified
+
+- `.github/workflows/publish-image.yml` has not run. The ghcr.io image does not exist until the owner pushes a `v*` tag.
+- The `portability` CI job (Windows, macOS) has not run on GitHub. The smoke script ran locally on macOS only.
+- The MCP server was tested only with the SDK client, not with a commercial AI product.

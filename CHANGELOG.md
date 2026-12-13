@@ -2,6 +2,25 @@
 
 Versioning follows Semantic Versioning. Each release lists what changed and what was verified.
 
+## 0.2.0 - 2026-12-14
+
+### Added
+
+- MCP server (stdio, official `mcp` SDK): package `verbatix_ci_mcp`, command `verbatix-ci-mcp`, optional extra `[mcp]`. 12 tools. No approval, user-management or delete tool.
+- `.github/workflows/publish-image.yml`: multi-arch image (linux/amd64, linux/arm64) to `ghcr.io/obywans/verbatix-corporate-intelligence` on `v*` tags.
+- `docker-compose.image.yml`: same stack using the published image. `VERBATIX_API_PORT` sets the host port in both compose files.
+- CI job `portability`: ruff and a database-free smoke test on Ubuntu, Windows and macOS.
+- OpenAPI description and Bearer (JWT) scheme details. `docs/AI_PLATFORMS.md`. README sections "Run on Windows, macOS and Linux" and "AI platforms".
+- `.gitattributes` (LF line endings).
+
+### Changed
+
+- Test file read now sets UTF-8 explicitly (Windows default encoding).
+
+### Verified
+
+See `docs/VERIFICATION.md`, section "MCP server and platform packaging (2026-12-14)".
+
 ## 0.1.3 - 2026-12-14
 
 ### Documentation
