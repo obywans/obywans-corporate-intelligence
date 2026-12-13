@@ -39,7 +39,12 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Verbatix Corporate Intelligence", version="0.1.3", lifespan=lifespan)
+DESCRIPTION = (
+    "Corporate due-diligence API: entities, ownership links, evidence-backed claims, risk signals, GLEIF ingestion and reviewed reports. "
+    "Sign in with POST /api/auth/login, then send the returned token as 'Authorization: Bearer <token>'. "
+    "Writes need the analyst or admin role. Report approval is a human step."
+)
+app = FastAPI(title="Verbatix Corporate Intelligence", version="0.2.0", description=DESCRIPTION, lifespan=lifespan)
 
 
 @app.middleware("http")

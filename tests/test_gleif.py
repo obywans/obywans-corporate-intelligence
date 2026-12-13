@@ -77,7 +77,7 @@ def test_inactive_lapsed_entity_yields_evidence_backed_risks(client, analyst, in
 
     def handler(req):
         if req.url.path.endswith("/lei-records/" + CHILD):
-            d = json.loads((FIXTURES / f"lei-records__{CHILD}.json").read_text())
+            d = json.loads((FIXTURES / f"lei-records__{CHILD}.json").read_text(encoding="utf-8"))
             d["data"]["attributes"]["entity"]["status"] = "INACTIVE"
             d["data"]["attributes"]["registration"]["status"] = "LAPSED"
             d["data"]["attributes"]["registration"]["corroborationLevel"] = "PARTIALLY_CORROBORATED"
