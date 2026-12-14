@@ -238,4 +238,6 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 
 ## Contact
 
+Author: Hudisteanu Marius
+
 obywans@gmail.com
