@@ -839,3 +839,23 @@ Host: Ubuntu 26.04 LTS, x86_64, 4 cores, Docker 29.10 with Compose 5.8, separate
 Reading of the output: the API started on x86_64, ran its migration and answered; the version is the published one; a wrong password gives 401; a protected route gives 401 without a token and 200 with one. The lines with "error" in the log are INFO messages of the `uvicorn.error` logger.
 
 Finding: the image contains the command `verbatix-ci-mcp`, but `import mcp` fails inside the image. The MCP SDK was not installed in the image. This is fixed in 0.2.2 (see CHANGELOG).
+
+### After the fix (published image 0.2.2)
+
+The same script, run on the same host against the published image `0.2.2`:
+
+```
+== pull + up (corp 0.2.2)
+== arch: amd64/linux size=367405195
+== host arch: x86_64
+== health: {"status":"ok"}
+== openapi: 0.2.2 25 paths
+== login /api/auth/login: 200
+== login wrong password: 401
+== no token on protected route: 401
+== with token: 200
+== mcp command in image: /usr/local/bin/verbatix-ci-mcp mcp sdk ok
+== api log lines with error/traceback:
+```
+
+The MCP SDK now imports inside the image.
