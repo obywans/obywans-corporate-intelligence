@@ -2,6 +2,16 @@
 
 Versioning follows Semantic Versioning. Each release lists what changed and what was verified.
 
+## 0.2.2 - 2026-12-14
+
+### Fixed
+
+- Docker image: the command `verbatix-ci-mcp` was installed but could not start, because the image did not contain the MCP SDK. The image now installs the `mcp` extra and copies the `verbatix_ci_mcp` package. Found when the published linux/amd64 image was run on a separate x86_64 host.
+
+### Verified
+
+See `docs/VERIFICATION.md`, section "Image check on an x86_64 host (2026-12-14)".
+
 ## 0.2.1 - 2026-12-14
 
 ### Documentation

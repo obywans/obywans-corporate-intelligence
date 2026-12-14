@@ -817,3 +817,25 @@ The script uses `mcp.Client` with `StdioServerParameters` (initialize handshake,
 - `.github/workflows/publish-image.yml` has not run. The ghcr.io image does not exist until the owner pushes a `v*` tag.
 - The `portability` CI job (Windows, macOS) has not run on GitHub. The smoke script ran locally on macOS only.
 - The MCP server was tested only with the SDK client, not with a commercial AI product.
+
+## Image check on an x86_64 host (2026-12-14)
+
+Host: Ubuntu 26.04 LTS, x86_64, 4 cores, Docker 29.10 with Compose 5.8, separate from the development Mac (arm64). The check pulled the published image `ghcr.io/obywans/verbatix-corporate-intelligence:0.2.1` without building anything, started it with `docker-compose.image.yml` and a fresh database, then removed only its own containers and volume. Secrets were random values created for the run. The script printed one line per check:
+
+```
+== pull + up (corp 0.2.1)
+== arch: amd64/linux size=330651091
+== host arch: x86_64
+== health: {"status":"ok"}
+== openapi: 0.2.1 25 paths
+== login /api/auth/login: 200
+== login wrong password: 401
+== no token on protected route: 401
+== with token: 200
+== mcp command in image: /usr/local/bin/verbatix-ci-mcp Traceback (most recent call last):   File "<string>", line 1, in <module> ModuleNotFoundError: No module named 'mcp'
+== api log errors: 2
+```
+
+Reading of the output: the API started on x86_64, ran its migration and answered; the version is the published one; a wrong password gives 401; a protected route gives 401 without a token and 200 with one. The lines with "error" in the log are INFO messages of the `uvicorn.error` logger.
+
+Finding: the image contains the command `verbatix-ci-mcp`, but `import mcp` fails inside the image. The MCP SDK was not installed in the image. This is fixed in 0.2.2 (see CHANGELOG).
