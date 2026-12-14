@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: str = ""
     gleif_base_url: str = "https://api.gleif.org/api/v1"
+    ares_base_url: str = "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest"
+    krs_base_url: str = "https://api-krs.ms.gov.pl/api/krs"
     anthropic_api_key: str = ""
     anthropic_model: str = ""
 

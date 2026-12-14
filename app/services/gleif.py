@@ -70,12 +70,18 @@ def upsert_entity(db: Session, rec: dict) -> Entity:
     a = rec["attributes"]
     e = a["entity"]
     ent = db.scalar(select(Entity).where(Entity.lei == rec["id"]))
+    from app.services.registry import registration_key  # local: registry imports this module
+    key = registration_key((e.get("jurisdiction") or "")[:2] or (e.get("legalAddress") or {}).get("country"), e.get("registeredAs"))
+    if ent is None and key:  # an entity first ingested from a registry gets its LEI here instead of a duplicate
+        ent = db.scalar(select(Entity).where(Entity.registration_key == key, Entity.lei.is_(None)))
     name = e["legalName"]["name"]
     vals = dict(kind="company", name=name, normalized_name=normalize(name), lei=rec["id"],
                 country=(e.get("legalAddress") or {}).get("country"), jurisdiction=e.get("jurisdiction"),
                 status=e.get("status"), registration_id=e.get("registeredAs"),
-                attributes={"gleif": {"legalForm": e.get("legalForm"), "category": e.get("category"),
-                                      "registration": a.get("registration")}})
+                attributes={**(ent.attributes if ent else {}), "gleif": {"legalForm": e.get("legalForm"), "category": e.get("category"),
+                                                                        "registration": a.get("registration")}})
+    if key and not db.scalar(select(Entity.id).where(Entity.registration_key == key, Entity.id != (ent.id if ent else -1))):
+        vals["registration_key"] = key
     if ent is None:
         ent = Entity(**vals)
         db.add(ent)
@@ -99,14 +105,16 @@ class _Ctx:
         self.db.flush()
         return ev
 
-    def claim(self, entity: Entity, text: str, status: str, ev: Evidence) -> Claim | None:
+    def claim(self, entity: Entity | None, text: str, status: str, ev: Evidence | None) -> Claim | None:
+        eid = entity.id if entity else None
         old = self.db.scalar(select(Claim).where(Claim.investigation_id == self.inv.id,
-                                                 Claim.entity_id == entity.id, Claim.text == text))
+                                                 Claim.entity_id.is_(eid) if eid is None else Claim.entity_id == eid, Claim.text == text))
         if old:  # re-ingest: keep the claim, attach the fresh retrieval as extra evidence
-            old.evidence.append(ev)
+            if ev:
+                old.evidence.append(ev)
             return None
-        c = Claim(investigation_id=self.inv.id, entity_id=entity.id, text=text, status=status,
-                  created_by=self.user.id, evidence=[ev])
+        c = Claim(investigation_id=self.inv.id, entity_id=eid, text=text, status=status,
+                  created_by=self.user.id, evidence=[ev] if ev else [])
         self.db.add(c)
         self.db.flush()
         return c

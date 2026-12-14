@@ -2,7 +2,7 @@
 
 A corporate due-diligence backend and light web UI. It models companies, people and ownership links, and forces every claim and risk signal to point at evidence (source reference, retrieval date, date of the data). Reports are generated from the stored data, keep verified facts, unverified claims, inferences and missing information in separate sections, and need explicit human approval.
 
-Public registry data is ingested live from the [GLEIF API](https://www.gleif.org/en/lei-data/gleif-api) (LEI records, direct and ultimate parent relationships, reporting exceptions). Nothing is seeded with invented data.
+Public registry data is ingested live from the [GLEIF API](https://www.gleif.org/en/lei-data/gleif-api) (LEI records, direct and ultimate parent relationships, reporting exceptions) and from official company registers (see "Sources"). Nothing is seeded with invented data.
 
 ## Architecture
 
@@ -31,6 +31,18 @@ Rules enforced in code and by tests:
 - When GLEIF publishes no parent, the ingest stores a `missing` claim backed by the reporting-exception record.
 - AI output, when enabled, is labelled as inference in the report. When disabled, the report says "AI summary not available".
 - Approving a report (`approve_report`) is limited to the analyst and admin roles and is written to the audit log.
+
+## Sources
+
+| Source | What it gives | Access | Terms |
+|---|---|---|---|
+| GLEIF API | LEI records, parent relationships | No key | See the GLEIF terms of use |
+| CZ ARES (Ministerstvo financi), `ares.gov.cz` | Company by ICO, search by name | No key, no registration | Licence not verified. Rate limit: a third-party developer page that says it is not the official ARES (`ares.cz`) reports that the operator's terms allow limiting a user above 500 queries per minute, with no daily cap, and name repeated identical queries, many parallel automated queries and multi-IP circumvention as grounds. The official terms page could not be read (JavaScript page), so this is not verified |
+| PL KRS Open API (Ministerstwo Sprawiedliwosci), `api-krs.ms.gov.pl` | Current extract by KRS number only (no search by name) | No key | The dataset record on dane.gov.pl (published by the Ministerstwo Sprawiedliwosci, read through `api.dane.gov.pl` on 2026-12-14) says: "API nie wymaga tokenu i nie posiada limitów pobrań. Dane udostępniane są w domenie publicznej." (the API needs no token and has no download limits; the data is in the public domain). Its licence field reads CC0 1.0. The page `prs.ms.gov.pl/krs/openApi` could not be read (JavaScript page), so terms there are not verified |
+
+Registry facts are shown as of the registry's own data date, which can be older than the day of the call. The connector sends one request at a time, with a generic User-Agent and a 25 second timeout. It does not retry. Check the terms of each register before you run bulk or scheduled ingestion. The connectors were not run against a Python 3.12 interpreter; CI uses 3.12.
+
+Registry ingestion needs a registration number. GLEIF records carry it in `registeredAs`; for Polish companies that is the KRS number. Details in `docs/METHODOLOGY.md`.
 
 ## Install and run locally
 
@@ -159,6 +171,7 @@ Use `VERBATIX_API_TOKEN` instead of the email and password pair if you prefer a 
 | `ACCESS_TOKEN_MINUTES` | Token lifetime, default 60 |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Optional first admin |
 | `GLEIF_BASE_URL` | Default `https://api.gleif.org/api/v1` |
+| `ARES_BASE_URL`, `KRS_BASE_URL` | Czech ARES and Polish KRS endpoints; defaults in `.env.example` |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional AI summary. Enabled only when both are set |
 | `LOG_LEVEL` | Default INFO. Logs are JSON, one object per line |
 
@@ -179,6 +192,8 @@ All routes except `/health` and `POST /api/auth/login` need `Authorization: Bear
 | `POST/GET /api/investigations/{id}/claims`, `PATCH /api/claims/{id}` | Claims and status changes |
 | `POST/GET /api/investigations/{id}/risks` | Risk signals (evidence required) |
 | `GET /api/gleif/search?name=` | Live GLEIF search, nothing stored |
+| `GET /api/registry/{country}/search?name=` | Live registry search (CZ only), nothing stored. Other supported countries answer 422 |
+| `POST /api/investigations/{id}/ingest/registry` | Body `{"country": "CZ", "registration_id": "00177041"}`; stores entity, evidence, claims, risk. Unsupported country: 422 |
 | `POST /api/investigations/{id}/ingest/gleif` | Body `{"lei": "..."}` or `{"name": "..."}`; stores entities, evidence, claims, ownership, risks |
 | `POST/GET /api/investigations/{id}/reports`, `GET /api/reports/{id}`, `GET /api/reports/{id}/html` | Generate and read reports |
 | `POST /api/reports/{id}/approve` | Human approval (analyst or admin) |
@@ -191,8 +206,8 @@ Tests run against a real PostgreSQL database and build the schema through the Al
 
 ```bash
 docker run -d --name oci-testdb -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=oci_test -p 5433:5432 postgres:16
-pytest -q                 # offline: GLEIF responses are recorded real API payloads (tests/fixtures/gleif)
-pytest -m live            # calls the real GLEIF API
+pytest -q                 # offline: GLEIF, ARES and KRS responses are recorded real payloads (tests/fixtures)
+pytest -m live            # calls the real GLEIF, ARES and KRS APIs
 ruff check .
 ```
 
@@ -213,7 +228,7 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 ## Limitations
 
 - GLEIF covers entities that have an LEI. Most companies and nearly all natural persons are not in it. Ownership percentages are not available from GLEIF.
-- Company and person data beyond GLEIF must be entered manually or from documents; there is no other registry connector yet.
+- Company and person data beyond GLEIF and the CZ and PL registers must be entered manually or from documents. The registry connectors read company data only: no owners, no officers, no financials, and no sole traders (ARES natural-person legal forms are refused). The KRS extract carries no status field, so a Polish entity shows status unknown unless a winding-up section is present (see `docs/METHODOLOGY.md`).
 - Document extraction supports text-based PDF and UTF-8 text. Scanned PDFs are rejected (no OCR). Extracted text is stored but not yet analysed automatically.
 - Entity resolution loads all entity names into memory per search; fine for thousands of entities, not for millions.
 - The AI summary path was not exercised against the live provider in this repository's verification (no key was available). It is covered by mocked-transport tests only.

@@ -2,6 +2,27 @@
 
 Versioning follows Semantic Versioning. Each release lists what changed and what was verified.
 
+## Unreleased
+
+### Added
+
+- Official company-registry connectors, mirroring the GLEIF connector: Czech Republic (ARES, search by name and lookup by ICO) and Poland (KRS Open API, lookup by KRS number only). No API key needed.
+- `GET /api/registry/{country}/search?name=` (stores nothing) and `POST /api/investigations/{id}/ingest/registry` with `{country, registration_id}`. Analyst or admin role, audit log entry, 502 when the registry fails, 422 for an unsupported country.
+- Settings `ARES_BASE_URL` and `KRS_BASE_URL`.
+- Migration 0002: `entities.registration_key` (nullable, unique), for example `CZ:00177041`. GLEIF ingestion sets it for CZ and PL entities, so GLEIF and registry data for the same company attach to one entity.
+- A registry ingest uses all four claim statuses: registry facts are `verified`, an unknown number is `missing`, a name-only or ambiguous match is `inference` (never merged), a user-typed number is `unverified`. A dissolved or ceased entity creates a `registry_status` risk signal.
+- UI: one extra row in the GLEIF card for registry ingestion.
+- `docs/METHODOLOGY.md`.
+
+### Privacy
+
+- The KRS extract also lists natural persons. The connector reads only the company block and stores no natural-person data.
+- ARES also holds sole traders. The CZ connector refuses records with a natural-person legal-form code (422, nothing stored) and removes them from name search.
+
+### Verified
+
+See `docs/VERIFICATION.md`, section "Registry connectors: CZ ARES and PL KRS (2026-12-14)".
+
 ## 0.2.2 - 2026-12-14
 
 ### Fixed

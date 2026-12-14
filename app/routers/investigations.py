@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.deps import DB, CurrentUser, Writer, get_or_404
 from app.models import AuditLog, Claim, Document, Entity, Evidence, Investigation, Report, RiskSignal
 from app.routers.gleif import get_gleif_client
+from app.routers.registry import get_registries, pick
 from app.schemas import (
     AuditOut,
     ClaimIn,
@@ -20,11 +21,13 @@ from app.schemas import (
     GleifIngestIn,
     InvestigationIn,
     InvestigationOut,
+    RegistryIngestIn,
     ReportOut,
     RiskIn,
     RiskOut,
 )
 from app.services import gleif as gl
+from app.services import registry as rg
 from app.services.audit import audit
 from app.services.documents import extract_text
 from app.services.report import generate
@@ -196,6 +199,12 @@ def list_risks(inv_id: int, db: DB, _: CurrentUser):
 def ingest_gleif(inv_id: int, body: GleifIngestIn, db: DB, user: Writer, client: Annotated[gl.GleifClient, Depends(get_gleif_client)]):
     inv = _inv(db, inv_id)
     return gl.ingest(db, user, inv, client, body.lei, body.name)
+
+
+@router.post("/investigations/{inv_id}/ingest/registry")
+def ingest_registry(inv_id: int, body: RegistryIngestIn, db: DB, user: Writer, registries: Annotated[dict, Depends(get_registries)]):
+    inv = _inv(db, inv_id)
+    return rg.ingest(db, user, inv, pick(registries, body.country), body.registration_id)
 
 
 # reports

@@ -29,7 +29,8 @@ iframe{width:100%;height:520px;border:1px solid var(--bd)}.mut{color:var(--mut)}
 <div id="detailView" class="hide">
 <div class="card"><button class="sec" id="btnBack">&larr; Back</button> <b id="invTitle"></b></div>
 <div class="card writer"><h2>GLEIF ingestion</h2><div class="row"><input id="gleifQ" placeholder="LEI (20 chars) or company name">
-<button id="btnSearch" class="sec">Search GLEIF</button><button id="btnIngest">Ingest</button></div><div id="gleifRes" class="mut"></div></div>
+<button id="btnSearch" class="sec">Search GLEIF</button><button id="btnIngest">Ingest</button></div><div id="gleifRes" class="mut"></div>
+<div class="row"><select id="regCountry"><option>CZ</option><option>PL</option></select><input id="regId" placeholder="Registry number (CZ ICO, PL KRS)"><button id="btnReg">Ingest from registry</button></div></div>
 <div class="card"><h2>Claims</h2><div class="row writer"><input id="claimText" placeholder="Claim text"><select id="claimStatus">
 <option>unverified</option><option>inference</option><option>missing</option><option>verified</option></select>
 <input id="claimEv" placeholder="Evidence ids (e.g. 1,2)"><button id="btnClaim">Add claim</button></div><table id="claims"></table></div>

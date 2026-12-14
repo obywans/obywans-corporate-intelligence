@@ -50,5 +50,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 addopts = "-m 'not live'"
-markers = ["live: calls the real GLEIF API (run with: pytest -m live)"]
+markers = ["live: calls the real GLEIF, ARES and KRS APIs (run with: pytest -m live)"]
 testpaths = ["tests"]

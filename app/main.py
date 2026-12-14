@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.logging_conf import setup_logging
 from app.models import User
-from app.routers import auth, entities, gleif, investigations
+from app.routers import auth, entities, gleif, investigations, registry
 from app.security import hash_password
 
 log = logging.getLogger("app")
@@ -71,6 +71,6 @@ def health():
     return {"status": "ok"}
 
 
-for r in (auth.router, entities.router, gleif.router, investigations.router):
+for r in (auth.router, entities.router, gleif.router, registry.router, investigations.router):
     app.include_router(r)
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")

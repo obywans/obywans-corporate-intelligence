@@ -1,0 +1,56 @@
+{
+ "odpis": {
+  "rodzaj": "Aktualny",
+  "naglowekA": {
+   "rejestr": "RejP",
+   "numerKRS": "0000028860",
+   "dataCzasOdpisu": "14.12.2026 03:37:53",
+   "stanZDnia": "30.11.2026",
+   "dataRejestracjiWKRS": "19.07.2001",
+   "numerOstatniegoWpisu": 222,
+   "dataOstatniegoWpisu": "09.10.2026",
+   "sygnaturaAktSprawyDotyczacejOstatniegoWpisu": "LD.XX NS-REJ.KRS/31516/26/344",
+   "oznaczenieSaduDokonujacegoOstatniegoWpisu": "SĄD REJONOWY DLA ŁODZI ŚRÓDMIEŚCIA W ŁODZI, XX WYDZIAŁ GOSPODARCZY KRAJOWEGO REJESTRU SĄDOWEGO",
+   "stanPozycji": 1
+  },
+  "dane": {
+   "dzial1": {
+    "danePodmiotu": {
+     "formaPrawna": "SPÓŁKA AKCYJNA",
+     "identyfikatory": {
+      "regon": "61018820100000",
+      "nip": "7740001454"
+     },
+     "nazwa": "ORLEN SPÓŁKA AKCYJNA",
+     "daneOWczesniejszejRejestracji": {
+      "nazwaPoprzedniegoRejestru": "RHB",
+      "numerWPoprzednimRejestrze": "780",
+      "sadProwadzacyRejestr": "SĄD REJONOWY W PŁOCKU"
+     },
+     "czyProwadziDzialalnoscZInnymiPodmiotami": false,
+     "czyPosiadaStatusOPP": false
+    },
+    "siedzibaIAdres": {
+     "siedziba": {
+      "kraj": "POLSKA",
+      "wojewodztwo": "MAZOWIECKIE",
+      "powiat": "M. PŁOCK",
+      "gmina": "M. PŁOCK",
+      "miejscowosc": "PŁOCK"
+     },
+     "adres": {
+      "ulica": "CHEMIKÓW",
+      "nrDomu": "7",
+      "miejscowosc": "PŁOCK",
+      "kodPocztowy": "09-411",
+      "poczta": "PŁOCK-BIAŁA",
+      "kraj": "POLSKA"
+     },
+     "adresPocztyElektronicznej": "ZARZAD@ORLEN.PL",
+     "adresStronyInternetowej": "WWW.ORLEN.PL",
+     "adresDoDoreczenElektronicznychWpisanyDoBAE": "AE:PL-59420-30959-DSCHB-14"
+    }
+   }
+  }
+ }
+}

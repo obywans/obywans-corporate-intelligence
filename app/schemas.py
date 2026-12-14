@@ -190,6 +190,11 @@ class GleifIngestIn(BaseModel):
     name: str | None = Field(None, min_length=2, max_length=300)
 
 
+class RegistryIngestIn(BaseModel):
+    country: str = Field(min_length=2, max_length=2)
+    registration_id: str = Field(min_length=1, max_length=50)
+
+
 class ReportOut(Out):
     id: int
     investigation_id: int

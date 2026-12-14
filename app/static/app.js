@@ -62,6 +62,10 @@ $('btnIngest').onclick = async () => {
   const q = $('gleifQ').value.trim(); const body = /^[A-Za-z0-9]{20}$/.test(q) ? {lei: q} : {name: q};
   const r = await api('/investigations/' + invId + '/ingest/gleif', {method: 'POST', json: body}); toast('Ingested ' + r.name + ', new claims: ' + r.new_claims); refresh();
 };
+$('btnReg').onclick = async () => {
+  const r = await api('/investigations/' + invId + '/ingest/registry', {method: 'POST', json: {country: $('regCountry').value, registration_id: $('regId').value}});
+  toast(r.found ? 'Ingested ' + r.name + ', new claims: ' + r.new_claims : 'No registry record, claims: ' + r.new_claims); refresh();
+};
 $('btnClaim').onclick = async () => { await api('/investigations/' + invId + '/claims', {method: 'POST', json: {text: $('claimText').value, status: $('claimStatus').value, evidence_ids: ids($('claimEv').value)}}); $('claimText').value = ''; refresh(); };
 $('btnEv').onclick = async () => { const d = $('evDate').value; await api('/investigations/' + invId + '/evidence', {method: 'POST', json: {source: $('evSrc').value, reference: $('evRef').value, data_date: d ? d + 'T00:00:00Z' : null}}); refresh(); };
 $('btnRisk').onclick = async () => { await api('/investigations/' + invId + '/risks', {method: 'POST', json: {category: $('riskCat').value, severity: $('riskSev').value, description: $('riskDesc').value, evidence_ids: ids($('riskEv').value)}}); refresh(); };

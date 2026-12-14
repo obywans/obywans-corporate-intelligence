@@ -890,3 +890,74 @@ servidor detenido
 Reading of the output: ruff passes; the full test suite passes against a real PostgreSQL on Windows (the live-network tests are deselected, as in CI); the application starts with `uvicorn`, applies its migrations, and answers health, OpenAPI, login, wrong password (401), and a protected route with (200) and without (401) a token. The login password and the secret key were random values created for the run.
 
 Two earlier attempts failed because of the check script, not because of the project: PostgreSQL refuses to start under an administrator account, and the script first made a secret key shorter than 32 characters. The script was fixed and rerun. The output above comes from the rerun.
+
+## Registry connectors: CZ ARES and PL KRS (2026-12-14, branch feature/registry-connectors)
+
+Run on macOS (arm64), Python 3.14.11, PostgreSQL 16 in a throwaway container, against the real ARES and KRS services. Every output below was produced by the commands shown. The ARES code list was read from `ciselniky-nazevniky/vyhledat` to find the natural-person legal forms. Recorded fixtures: Škoda Auto a.s. (ICO 00177041) and PKN ORLEN (KRS 0000028860) only. The KRS fixture holds the company block only; the full extract, which lists natural persons, was cut down to that block by a script right after the download, and the full file was deleted from disk. It was never staged or committed.
+
+```
+$ ruff check .
+All checks passed!
+$ pytest -q
+74 passed, 5 deselected in 17.26s
+$ alembic (each command run on its own, against a fresh database)
+$ alembic upgrade head
+$ alembic current
+0002 (head)
+$ alembic check
+No new upgrade operations detected.
+$ alembic downgrade 0001
+$ alembic current
+0001
+$ alembic upgrade head
+$ alembic current
+0002 (head)
+$ alembic check
+No new upgrade operations detected.
+$ pytest -m live -v tests/test_live_registry.py tests/test_live_gleif.py
+tests/test_live_registry.py::test_live_cz_ares_ingest PASSED
+tests/test_live_registry.py::test_live_cz_ares_search PASSED
+tests/test_live_registry.py::test_live_pl_krs_ingest PASSED
+tests/test_live_gleif.py::test_live_ingest_end_to_end PASSED
+tests/test_live_gleif.py::test_live_name_search PASSED
+5 passed in 4.05s
+```
+
+The 74 tests are the earlier 46 plus 28 new ones (test_registry.py: 22 test functions, some parametrised).
+
+Running the application (uvicorn on the migrated database) and calling it with curl. Token and passwords omitted; response bodies are shortened where marked.
+
+```
+POST /api/investigations/1/ingest/registry {"country":"CZ","registration_id":"00177041"}
+{"found":true,"entity_id":1,"country":"CZ","registration_id":"00177041","name":"Škoda Auto a.s.","status":"active","new_claims":5,"merged_with_lei":null,"retrieved_at":"2026-12-14T02:44:15.850866+00:00","source":"https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00177041"}
+HTTP 200
+POST ... {"country":"PL","registration_id":"0000028860"}
+{"found":true,"entity_id":2,"country":"PL","registration_id":"0000028860","name":"ORLEN SPÓŁKA AKCYJNA","status":"unknown","new_claims":4,"merged_with_lei":null,"retrieved_at":"2026-12-14T02:44:16.540556+00:00","source":"https://api-krs.ms.gov.pl/api/krs/OdpisAktualny/0000028860?rejestr=P&format=json"}
+HTTP 200
+POST ... CZ 00177041 again
+{"found":true,"entity_id":1,...,"new_claims":0,...}
+HTTP 200
+POST ... CZ 99999999
+{"found":false,"country":"CZ","registration_id":"99999999","new_claims":1,"retrieved_at":"2026-12-14T02:44:18.802617+00:00","source":"https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/99999999"}
+HTTP 200
+POST ... without token
+{"detail":"Not authenticated"}
+HTTP 401
+POST ... with a viewer token
+{"detail":"Requires role: analyst or admin"}
+HTTP 403
+POST ... {"country":"DE","registration_id":"HRB 1"}
+{"detail":"No registry connector for 'DE'. Supported countries: CZ, PL"}
+HTTP 422
+GET /api/registry/PL/search?name=orlen
+{"detail":"PL KRS Open API (Ministerstwo Sprawiedliwosci) has no search by name; look up by registration number"}
+HTTP 422
+GET /api/registry/CZ/search?name=ŠKODA AUTO a.s.   (first hit, rest cut)
+[{"registration_id":"00177041","name":"Škoda Auto a.s.","address":"tř. Václava Klementa 869, Mladá Boleslav II, 29301 Mladá Boleslav","status":"active"},...
+```
+
+What the live records contain, observed on 2026-12-14: the ARES record has no `datumZaniku` field; a ceased subject shows `seznamRegistraci.stavZdrojeRos: "ZANIKLY"` (read on one ceased record). The KRS record has `naglowekA` with `dataRejestracjiWKRS`, `stanZDnia`, `dataOstatniegoWpisu`; the number is in exactly one register, and asking the wrong register (`rejestr=S` for a `P` entity) returns 404. No ceased KRS entity was found, so the KRS dissolved rule is verified only against an invented fixture.
+
+Also run: `python scripts/smoke.py` (the CI portability step) printed `ok: 27 API paths, 12 MCP tools`.
+
+Not verified: Python 3.12 (all runs used 3.14.11); UI screenshot of the registry row (no browser installed, by rule); the Docker image build with this change; GitHub Actions on this branch (not pushed).

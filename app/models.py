@@ -63,6 +63,7 @@ class Entity(Base):
     jurisdiction: Mapped[str | None] = mapped_column(String(10))
     status: Mapped[str | None] = mapped_column(String(50))
     registration_id: Mapped[str | None] = mapped_column(String(100))
+    registration_key: Mapped[str | None] = mapped_column(String(40), unique=True)  # "CZ:00177041", set for countries with a registry adapter
     attributes: Mapped[dict] = mapped_column(JSONType, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

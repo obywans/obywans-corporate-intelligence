@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -16,10 +17,13 @@ from app.db import SessionLocal, engine
 from app.main import app
 from app.models import Base, User
 from app.routers.gleif import get_gleif_client
+from app.routers.registry import get_registries
 from app.security import create_token, hash_password
 from app.services.gleif import GleifClient
+from app.services.registry import CzAres, PlKrs
 
 FIXTURES = Path(__file__).parent / "fixtures" / "gleif"
+REG_FIXTURES = Path(__file__).parent / "fixtures" / "registry"
 ROOT = Path(__file__).parent.parent
 
 
@@ -52,9 +56,34 @@ def fixture_transport() -> httpx.MockTransport:
     return httpx.MockTransport(handler)
 
 
+def registry_transport(cz_detail: dict | None = None, pl_record: dict | None = None) -> httpx.MockTransport:
+    """Serves REAL ARES and KRS responses recorded in tests/fixtures/registry; any other id is a 404 like the real services.
+    cz_detail / pl_record replace the recorded ICO 00177041 / KRS 0000028860 body (used for crafted variants)."""
+    def load(name):
+        return json.loads((REG_FIXTURES / name).read_text(encoding="utf-8"))
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        p = req.url.path
+        if req.method == "POST" and p.endswith("/ekonomicke-subjekty/vyhledat"):
+            return httpx.Response(200, json=load("cz_search.json"))
+        if p.endswith("/ekonomicke-subjekty/00177041"):
+            return httpx.Response(200, json=cz_detail or load("cz_00177041.json"))
+        if p.endswith("/OdpisAktualny/0000028860") and req.url.params.get("rejestr") == "P":
+            return httpx.Response(200, json=pl_record or load("pl_krs_0000028860.json"))
+        if "/OdpisAktualny/" in p:
+            return httpx.Response(404, json=load("pl_notfound.json"))
+        return httpx.Response(404, json=load("cz_notfound.json"))
+    return httpx.MockTransport(handler)
+
+
+def use_registries(transport: httpx.BaseTransport) -> None:
+    app.dependency_overrides[get_registries] = lambda: {"CZ": CzAres("https://ares.test/rest", transport), "PL": PlKrs("https://krs.test/api/krs", transport)}
+
+
 @pytest.fixture
 def client():
     app.dependency_overrides[get_gleif_client] = lambda: GleifClient(transport=fixture_transport())
+    use_registries(registry_transport())
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
