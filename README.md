@@ -120,7 +120,7 @@ uvicorn app.main:app
 
 ### Verified platforms
 
-Checked on 2026-12-14 for version 0.3.1. The CI results come from GitHub Actions on every push.
+Checked on 2026-12-14 for version 0.3.2. The CI results come from GitHub Actions on every push.
 
 | Platform | What was checked | Result |
 |---|---|---|
