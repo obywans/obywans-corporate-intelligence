@@ -961,3 +961,12 @@ What the live records contain, observed on 2026-12-14: the ARES record has no `d
 Also run: `python scripts/smoke.py` (the CI portability step) printed `ok: 27 API paths, 12 MCP tools`.
 
 Not verified: Python 3.12 (all runs used 3.14.11); UI screenshot of the registry row (no browser installed, by rule); the Docker image build with this change; GitHub Actions on this branch (not pushed).
+
+## CI on more operating systems (2026-12-14)
+
+GitHub Actions run 49376106128 (https://github.com/obywans/verbatix-corporate-intelligence/actions/runs/49376106128), branch `ci-more-os`.
+
+- Full test suite on PostgreSQL: Ubuntu 24.04 x86_64 success, Ubuntu 24.04 arm64 success.
+- Install, ruff and OpenAPI smoke test: Ubuntu 22.04, 24.04, 26.04 and 24.04 arm64 success. Windows Server 2022 and 2025 success.
+- macOS 15 Intel: success. macOS 15 and macOS 26 arm64: cancelled by GitHub, no runner took the job.
+- Windows 11 arm64 (earlier run on the same branch): install failed. pip reported `ResolutionImpossible` for `psycopg-binary`, which has no wheel for Windows on arm64. The job was removed from the matrix.
