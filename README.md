@@ -4,6 +4,26 @@ A corporate due-diligence backend and light web UI. It models companies, people 
 
 Public registry data is ingested live from the [GLEIF API](https://www.gleif.org/en/lei-data/gleif-api) (LEI records, direct and ultimate parent relationships, reporting exceptions) and from official company registers (see "Sources"). Nothing is seeded with invented data.
 
+## In plain words
+
+<p align="center"><img src="docs/screenshots/02-investigation-detail.png" alt="Verbatix Corporate Intelligence: an investigation with claims, evidence and risks" width="70%"></p>
+
+**What it does:** Checks a company before you do business with it. It shows who owns the company, which companies it is linked to and which risks exist. Each statement must point to its proof: the source and the date. A person must approve the final report. The data comes from official public registers.
+
+**For whom:** Banks, investors, lawyers and consultants.
+
+**Can I use it?** No. It is a server program for professionals. Look at the pictures to see how it works.
+
+**En palabras sencillas (español):** Revisa una empresa antes de hacer negocios con ella. Muestra quién es el dueño, con qué otras empresas tiene vínculos y qué riesgos hay. Cada afirmación tiene que señalar su prueba: la fuente y la fecha. Una persona tiene que aprobar el informe final. Los datos vienen de registros públicos oficiales.
+
+**Para quién:** Bancos, inversores, abogados y consultores.
+
+**¿Puedo usarlo?** No. Es un programa de servidor para profesionales. Mira las imágenes para ver cómo funciona.
+
+New to these words? A short glossary (repository, open source, plugin, Docker and more) is on https://obywans.github.io/
+
+¿No conoces estas palabras? Hay un glosario corto (repositorio, código abierto, plugin, Docker y más) en https://obywans.github.io/
+
 ## Architecture
 
 ```mermaid
