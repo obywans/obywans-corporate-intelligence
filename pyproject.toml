@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 authors = [{ name = "Hudisteanu Marius", email = "obywans@gmail.com" }]
 license = { text = "MIT" }
 name = "verbatix-corporate-intelligence"
-version = "0.3.2"
+version = "0.3.3"
 description = "Corporate intelligence platform: entities, ownership, evidence-backed claims and risk signals, GLEIF ingestion and reviewed reports."
 requires-python = ">=3.12"
 dependencies = [

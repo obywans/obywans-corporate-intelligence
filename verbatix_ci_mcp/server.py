@@ -15,7 +15,7 @@ InvId = Annotated[int, Field(description="Investigation id", ge=1)]
 
 
 def build_server(api: ApiClient) -> MCPServer:
-    mcp = MCPServer("verbatix-corporate-intelligence", version="0.2.0", instructions=(
+    mcp = MCPServer("verbatix-corporate-intelligence", version="0.3.3", instructions=(
         "Corporate due-diligence data. Every claim and risk points at evidence. Reports you generate are DRAFTS; "
         "only a human can approve them, outside this server."))
 

@@ -44,7 +44,7 @@ DESCRIPTION = (
     "Sign in with POST /api/auth/login, then send the returned token as 'Authorization: Bearer <token>'. "
     "Writes need the analyst or admin role. Report approval is a human step."
 )
-app = FastAPI(title="Verbatix Corporate Intelligence", version="0.3.0", description=DESCRIPTION, lifespan=lifespan)
+app = FastAPI(title="Verbatix Corporate Intelligence", version="0.3.3", description=DESCRIPTION, lifespan=lifespan)
 
 
 @app.middleware("http")
