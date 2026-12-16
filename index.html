@@ -32,18 +32,18 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <p><strong>Can I use it?</strong> No. It is a server program for professionals. Look at the pictures to see how it works.</p>
 <p>New to these words? A short glossary (repository, open source, plugin, Docker and more) is on <a href="https://obywans.github.io/">https://obywans.github.io/</a></p>
 <h2 id="architecture">Architecture</h2>
-<div class="sourceCode" id="cb1"><pre class="sourceCode mermaid"><code class="sourceCode mermaid"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">flowchart</span> <span class="cn">LR</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">UI</span>[<span class="vs">Browser UI</span><span class="sc">&lt;br/&gt;</span><span class="vs">HTML + vanilla JS</span>] <span class="pp">--&gt;</span><span class="vs">|JWT bearer|</span> <span class="dt">API</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">subgraph</span> <span class="dt">API</span>[<span class="vs">FastAPI app</span>]</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">AUTH</span>[<span class="vs">Auth + roles</span><span class="sc">&lt;br/&gt;</span><span class="vs">admin / analyst / viewer</span>]</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">ROUTES</span>[<span class="vs">REST routers</span>]</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">SVC</span>[<span class="vs">Services:</span><span class="sc">&lt;br/&gt;</span><span class="vs">entity resolution, GLEIF ingest,</span><span class="sc">&lt;br/&gt;</span><span class="vs">document extraction, report builder, optional AI</span>]</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">ROUTES</span> <span class="pp">--&gt;</span> <span class="dt">SVC</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">SVC</span> <span class="pp">--&gt;</span><span class="vs">|SQLAlchemy 2|</span> <span class="dt">PG</span>[(<span class="vs">PostgreSQL 16</span>)]</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">SVC</span> <span class="pp">--&gt;</span><span class="vs">|HTTPS|</span> <span class="dt">GLEIF</span>[(<span class="vs">GLEIF API</span>)]</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">SVC</span> <span class="pp">-.-&gt;</span><span class="vs">|only if configured|</span> <span class="dt">LLM</span>[(<span class="vs">Anthropic API</span>)]</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">MIG</span>[<span class="vs">Alembic migrations</span>] <span class="pp">--&gt;</span> <span class="dt">PG</span></span></code></pre></div>
+<pre class="mermaid"><code>flowchart LR
+    UI[Browser UI&lt;br/&gt;HTML + vanilla JS] --&gt;|JWT bearer| API
+    subgraph API[FastAPI app]
+      AUTH[Auth + roles&lt;br/&gt;admin / analyst / viewer]
+      ROUTES[REST routers]
+      SVC[Services:&lt;br/&gt;entity resolution, GLEIF ingest,&lt;br/&gt;document extraction, report builder, optional AI]
+    end
+    ROUTES --&gt; SVC
+    SVC --&gt;|SQLAlchemy 2| PG[(PostgreSQL 16)]
+    SVC --&gt;|HTTPS| GLEIF[(GLEIF API)]
+    SVC -.-&gt;|only if configured| LLM[(Anthropic API)]
+    MIG[Alembic migrations] --&gt; PG</code></pre>
 <p>Data model: <code>Entity</code> (company or person) - <code>Ownership</code> (owner, owned, percentage, as-of date, type, evidence) - <code>Investigation</code> - <code>Claim</code> (status: verified, unverified, inference, missing) - <code>Evidence</code> (source, reference, retrieved_at, data_date, excerpt) - <code>RiskSignal</code> (needs at least one evidence) - <code>Document</code> (extracted text) - <code>Report</code> (draft or approved) - <code>AuditLog</code>.</p>
 <p>Rules enforced in code and by tests:</p>
 <ul>
@@ -369,6 +369,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
 <h2 id="contact">Contact</h2>
 <p>Author: Hudisteanu Marius</p>
 <p>Contact: through GitHub issues</p>
+
 </article></div></main>
 <footer>Licence: MIT License. Source and issues: <a href="https://github.com/obywans/verbatix-corporate-intelligence">github.com/obywans/verbatix-corporate-intelligence</a>. Published by <a href="https://github.com/obywans">obywans</a>.</footer>
 </body></html>
