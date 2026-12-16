@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verbatix Corporate Intelligence | obywans</title>
+<meta name="description" content="Corporate intelligence and due diligence platform: entity records, ownership links, evidence-backed claims and risks, GLEIF ingestion, human-approved reports.">
+<meta property="og:title" content="Verbatix Corporate Intelligence"><meta property="og:description" content="Corporate intelligence and due diligence platform: entity records, ownership links, evidence-backed claims and risks, GLEIF ingestion, human-approved reports.">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1d2733;--mut:#5b6b7b;--acc:#1f6feb;--line:#dde3ea;--code:#eef1f5}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212e;--ink:#e6edf3;--mut:#9fb0c0;--acc:#58a6ff;--line:#26384a;--code:#0b121b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--acc)}header{background:linear-gradient(135deg,#0f2b46,#1f4e79);color:#fff;padding:56px 20px 44px}
+.wrap{max-width:860px;margin:0 auto}h1.t{margin:0 0 8px;font-size:2.2rem}.tag{margin:0 0 22px;font-size:1.1rem;opacity:.9}
+.btn{display:inline-block;margin:0 10px 10px 0;padding:10px 18px;border-radius:6px;background:#fff;color:#0f2b46;text-decoration:none;font-weight:600}
+.btn.alt{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+main{padding:28px 20px 40px}article{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 28px 24px}
+article img{max-width:100%;height:auto}pre,code{background:var(--code);border-radius:4px}code{padding:2px 5px;font-size:.92em}pre{padding:14px;overflow:auto}pre code{padding:0}
+table{border-collapse:collapse;display:block;overflow:auto;max-width:100%}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+h2,h3{margin-top:1.8em}blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid var(--acc);color:var(--mut)}
+footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:.9rem}
+a:focus-visible,.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+</style></head><body>
+<header><div class="wrap"><h1 class="t">Verbatix Corporate Intelligence</h1><p class="tag">Corporate intelligence and due diligence platform: entity records, ownership links, evidence-backed claims and risks, GLEIF ingestion, human-approved reports.</p>
+<a class="btn" href="https://github.com/obywans/verbatix-corporate-intelligence">View on GitHub</a><a class="btn alt" href="https://github.com/obywans/verbatix-corporate-intelligence/releases/latest">Latest release</a><a class="btn alt" href="https://obywans.github.io/">All projects</a></div></header>
+<main><div class="wrap"><article>
+
+<p>A corporate due-diligence backend and light web UI. It models companies, people and ownership links, and forces every claim and risk signal to point at evidence (source reference, retrieval date, date of the data). Reports are generated from the stored data, keep verified facts, unverified claims, inferences and missing information in separate sections, and need explicit human approval.</p>
+<p>Public registry data is ingested live from the <a href="https://www.gleif.org/en/lei-data/gleif-api">GLEIF API</a> (LEI records, direct and ultimate parent relationships, reporting exceptions) and from official company registers (see "Sources"). Nothing is seeded with invented data.</p>
+<h2 id="in-plain-words">In plain words</h2>
+<p align="center"><img src="https://raw.githubusercontent.com/obywans/verbatix-corporate-intelligence/main/docs/screenshots/02-investigation-detail.png" alt="Verbatix Corporate Intelligence: an investigation with claims, evidence and risks" width="70%"></p>
+
+<p><strong>What it does:</strong> Checks a company before you do business with it. It shows who owns the company, which companies it is linked to and which risks exist. Each statement must point to its proof: the source and the date. A person must approve the final report. The data comes from official public registers.</p>
+<p><strong>For whom:</strong> Banks, investors, lawyers and consultants.</p>
+<p><strong>Can I use it?</strong> No. It is a server program for professionals. Look at the pictures to see how it works.</p>
+<p>New to these words? A short glossary (repository, open source, plugin, Docker and more) is on <a href="https://obywans.github.io/">https://obywans.github.io/</a></p>
+<h2 id="architecture">Architecture</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode mermaid"><code class="sourceCode mermaid"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">flowchart</span> <span class="cn">LR</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">UI</span>[<span class="vs">Browser UI</span><span class="sc">&lt;br/&gt;</span><span class="vs">HTML + vanilla JS</span>] <span class="pp">--&gt;</span><span class="vs">|JWT bearer|</span> <span class="dt">API</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">subgraph</span> <span class="dt">API</span>[<span class="vs">FastAPI app</span>]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">AUTH</span>[<span class="vs">Auth + roles</span><span class="sc">&lt;br/&gt;</span><span class="vs">admin / analyst / viewer</span>]</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">ROUTES</span>[<span class="vs">REST routers</span>]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">SVC</span>[<span class="vs">Services:</span><span class="sc">&lt;br/&gt;</span><span class="vs">entity resolution, GLEIF ingest,</span><span class="sc">&lt;br/&gt;</span><span class="vs">document extraction, report builder, optional AI</span>]</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">ROUTES</span> <span class="pp">--&gt;</span> <span class="dt">SVC</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">SVC</span> <span class="pp">--&gt;</span><span class="vs">|SQLAlchemy 2|</span> <span class="dt">PG</span>[(<span class="vs">PostgreSQL 16</span>)]</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">SVC</span> <span class="pp">--&gt;</span><span class="vs">|HTTPS|</span> <span class="dt">GLEIF</span>[(<span class="vs">GLEIF API</span>)]</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">SVC</span> <span class="pp">-.-&gt;</span><span class="vs">|only if configured|</span> <span class="dt">LLM</span>[(<span class="vs">Anthropic API</span>)]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">MIG</span>[<span class="vs">Alembic migrations</span>] <span class="pp">--&gt;</span> <span class="dt">PG</span></span></code></pre></div>
+<p>Data model: <code>Entity</code> (company or person) - <code>Ownership</code> (owner, owned, percentage, as-of date, type, evidence) - <code>Investigation</code> - <code>Claim</code> (status: verified, unverified, inference, missing) - <code>Evidence</code> (source, reference, retrieved_at, data_date, excerpt) - <code>RiskSignal</code> (needs at least one evidence) - <code>Document</code> (extracted text) - <code>Report</code> (draft or approved) - <code>AuditLog</code>.</p>
+<p>Rules enforced in code and by tests:</p>
+<ul>
+<li>A <code>verified</code> claim needs at least one evidence item. A risk signal cannot be created without evidence (422).</li>
+<li>Evidence used by a claim or risk must belong to the same investigation.</li>
+<li>GLEIF relationships are accounting consolidation links. GLEIF gives no ownership percentage, so the percentage is stored as null and shown as "not reported", never guessed.</li>
+<li>When GLEIF publishes no parent, the ingest stores a <code>missing</code> claim backed by the reporting-exception record.</li>
+<li>AI output, when enabled, is labelled as inference in the report. When disabled, the report says "AI summary not available".</li>
+<li>Approving a report (<code>approve_report</code>) is limited to the analyst and admin roles and is written to the audit log.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it gives</th>
+<th>Access</th>
+<th>Terms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GLEIF API</td>
+<td>LEI records, parent relationships</td>
+<td>No key</td>
+<td>See the GLEIF terms of use</td>
+</tr>
+<tr>
+<td>CZ ARES (Ministerstvo financi), <code>ares.gov.cz</code></td>
+<td>Company by ICO, search by name</td>
+<td>No key, no registration</td>
+<td>Licence not verified. Rate limit: a third-party developer page that says it is not the official ARES (<code>ares.cz</code>) reports that the operator's terms allow limiting a user above 500 queries per minute, with no daily cap, and name repeated identical queries, many parallel automated queries and multi-IP circumvention as grounds. The official terms page could not be read (JavaScript page), so this is not verified</td>
+</tr>
+<tr>
+<td>PL KRS Open API (Ministerstwo Sprawiedliwosci), <code>api-krs.ms.gov.pl</code></td>
+<td>Current extract by KRS number only (no search by name)</td>
+<td>No key</td>
+<td>The dataset record on dane.gov.pl (published by the Ministerstwo Sprawiedliwosci, read through <code>api.dane.gov.pl</code> on 2026-12-14) says: "API nie wymaga tokenu i nie posiada limitów pobrań. Dane udostępniane są w domenie publicznej." (the API needs no token and has no download limits; the data is in the public domain). Its licence field reads CC0 1.0. The page <code>prs.ms.gov.pl/krs/openApi</code> could not be read (JavaScript page), so terms there are not verified</td>
+</tr>
+</tbody>
+</table>
+<p>Registry facts are shown as of the registry's own data date, which can be older than the day of the call. The connector sends one request at a time, with a generic User-Agent and a 25 second timeout. It does not retry. Check the terms of each register before you run bulk or scheduled ingestion. The connectors were not run against a Python 3.12 interpreter; CI uses 3.12.</p>
+<p>Registry ingestion needs a registration number. GLEIF records carry it in <code>registeredAs</code>; for Polish companies that is the KRS number. Details in <code>docs/METHODOLOGY.md</code>.</p>
+<h2 id="install-and-run-locally">Install and run locally</h2>
+<p>Requirements: Python 3.12+, a PostgreSQL 16 database.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3.12</span> <span class="at">-m</span> venv .venv <span class="kw">&amp;&amp;</span> <span class="bu">source</span> .venv/bin/activate</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev]&quot;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> .env.example .env          <span class="co"># then edit every value; set SECRET_KEY with: openssl rand -hex 32</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">alembic</span> upgrade head</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uvicorn</span> app.main:app <span class="at">--reload</span></span></code></pre></div>
+<p>Open http://localhost:8000/ for the UI and http://localhost:8000/docs for the OpenAPI docs.</p>
+<p>The first admin is created on startup when <code>BOOTSTRAP_ADMIN_EMAIL</code> and <code>BOOTSTRAP_ADMIN_PASSWORD</code> (12+ characters) are set and the users table is empty. More users are created by an admin via <code>POST /api/users</code>.</p>
+<h2 id="docker">Docker</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> .env.example .env    <span class="co"># set POSTGRES_PASSWORD, SECRET_KEY, BOOTSTRAP_ADMIN_* to real values</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">-d</span> <span class="at">--build</span> <span class="at">--wait</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://localhost:8000/health</span></code></pre></div>
+<p><code>docker-compose.yml</code> runs <code>db</code> (postgres:16, <code>pg_isready</code> healthcheck) and <code>api</code>. The API container runs <code>alembic upgrade head</code> before starting, has its own HTTP healthcheck, runs as a non-root user, and the database port is not published to the host.</p>
+<h2 id="run-on-windows-macos-and-linux">Run on Windows, macOS and Linux</h2>
+<p>The API runs in Docker on all three systems, or from source with Python 3.12 and PostgreSQL 16.</p>
+<p>Docker Desktop (Windows, macOS) or Docker Engine (Linux), from a checkout:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># macOS, Linux (bash)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> .env.example .env</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows (PowerShell)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">Copy-Item</span> <span class="op">.</span><span class="fu">env</span><span class="op">.</span><span class="fu">example</span> <span class="op">.</span><span class="fu">env</span></span></code></pre></div>
+<p>Edit <code>.env</code>: set <code>POSTGRES_PASSWORD</code>, <code>SECRET_KEY</code> and <code>BOOTSTRAP_ADMIN_*</code>. Then run the same command on every system:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">-d</span> <span class="at">--build</span> <span class="at">--wait</span></span></code></pre></div>
+<p>Use the published image instead of a local build. The image supports linux/amd64 and linux/arm64 (Apple silicon, ARM servers). It is built by <code>.github/workflows/publish-image.yml</code> when a <code>v*</code> tag is pushed:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose <span class="at">-f</span> docker-compose.image.yml up <span class="at">-d</span> <span class="at">--wait</span></span></code></pre></div>
+<p>Set <code>VERBATIX_IMAGE_TAG</code> to pin a version. Set <code>VERBATIX_API_PORT</code> to change the host port (default 8000).</p>
+<p>From source, with a PostgreSQL 16 database that you started yourself:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3.12</span> <span class="at">-m</span> venv .venv <span class="kw">&amp;&amp;</span> <span class="bu">source</span> .venv/bin/activate     <span class="co"># macOS, Linux</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev]&quot;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> .env.example .env</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="ex">alembic</span> upgrade head</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uvicorn</span> app.main:app</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>py <span class="op">-</span><span class="dv">3.12</span> <span class="op">-</span>m venv <span class="op">.</span><span class="fu">venv</span><span class="op">;</span> <span class="op">.</span><span class="fu">venv</span>\Scripts\Activate<span class="op">.</span><span class="fu">ps1</span>       <span class="co"># Windows (PowerShell)</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>pip install <span class="op">-</span>e <span class="st">&quot;.[dev]&quot;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">Copy-Item</span> <span class="op">.</span><span class="fu">env</span><span class="op">.</span><span class="fu">example</span> <span class="op">.</span><span class="fu">env</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>alembic upgrade head</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>uvicorn app<span class="op">.</span><span class="fu">main</span><span class="op">:</span>app</span></code></pre></div>
+<h3 id="verified-platforms">Verified platforms</h3>
+<p>Checked on 2026-12-14 for version 0.3.2. The CI results come from GitHub Actions on every push.</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>What was checked</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubuntu 24.04 on x86_64 and on arm64 (GitHub Actions)</td>
+<td>Install, ruff, OpenAPI smoke test, full test suite on PostgreSQL</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Ubuntu 22.04 and 26.04 (GitHub Actions)</td>
+<td>Install, ruff, OpenAPI smoke test, no database</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Windows Server 2022 and 2025 (GitHub Actions)</td>
+<td>Install, ruff, OpenAPI smoke test, no database</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>macOS 15 and 26 on arm64, macOS 15 on Intel (GitHub Actions; macOS 15 on arm64 runs weekly, macOS 26 was checked on 2026-12-14 only)</td>
+<td>Install, ruff, OpenAPI smoke test, no database</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>macOS arm64 (local)</td>
+<td>Full test suite, Docker Compose stack, MCP server over stdio</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Docker image, linux/amd64 and linux/arm64</td>
+<td>Built and published to ghcr.io by CI. The manifest was read without a login.</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Docker image, linux/amd64, run on an x86_64 Ubuntu 26.04 host</td>
+<td>Pulled from ghcr.io and started with docker-compose.image.yml: health, OpenAPI version, login, wrong password, protected route with and without token, MCP SDK import</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Windows 11 Pro (native, Intel N100 mini PC, no Docker)</td>
+<td>Python 3.12.10 and PostgreSQL 16.11: install, ruff, full test suite (46 passed), migration, <code>uvicorn</code>, health, OpenAPI, login, wrong password, protected route with and without token</td>
+<td>Pass</td>
+</tr>
+</tbody>
+</table>
+<p>Not verified:</p>
+<ul>
+<li>Windows 11 on arm64. <code>psycopg[binary]</code> has no wheel for Windows on arm64, so the install fails. It is not in CI.</li>
+<li>Docker Desktop on Windows. The mini PC used for the native run has virtualization disabled in its firmware.</li>
+<li>The full test suite on the Windows and macOS runners of GitHub Actions. It ran natively on Windows (see the table), not in CI.</li>
+<li>The MCP server with any client other than the official MCP SDK client.</li>
+</ul>
+<h2 id="ai-platforms">AI platforms</h2>
+<p>Two routes exist. Details, the authentication flow and the safety limits are in <code>docs/AI_PLATFORMS.md</code>.</p>
+<ol type="1">
+<li>OpenAPI: import <code>http://localhost:8000/openapi.json</code> as an HTTP tool or action in any platform that accepts OpenAPI. Use Bearer authentication.</li>
+<li>MCP server (stdio): <code>pip install ".[mcp]"</code> adds the command <code>verbatix-ci-mcp</code>. Add it to an MCP client:</li>
+</ol>
+<div class="sourceCode" id="cb10"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;mcpServers&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;verbatix&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;command&quot;</span><span class="fu">:</span> <span class="st">&quot;verbatix-ci-mcp&quot;</span><span class="fu">,</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;env&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;VERBATIX_API_URL&quot;</span><span class="fu">:</span> <span class="st">&quot;http://localhost:8000&quot;</span><span class="fu">,</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;VERBATIX_API_EMAIL&quot;</span><span class="fu">:</span> <span class="st">&quot;(contact through GitHub issues)&quot;</span><span class="fu">,</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;VERBATIX_API_PASSWORD&quot;</span><span class="fu">:</span> <span class="st">&quot;replace-with-the-real-password&quot;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Use <code>VERBATIX_API_TOKEN</code> instead of the email and password pair if you prefer a token. The server has 12 tools: search, read, GLEIF search, GLEIF ingestion, create investigation and generate draft report.</p>
+<h2 id="configuration">Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td>SQLAlchemy URL, <code>postgresql+psycopg://...</code> (set by compose)</td>
+</tr>
+<tr>
+<td><code>SECRET_KEY</code></td>
+<td>JWT signing key, at least 32 characters; the placeholder value is rejected</td>
+</tr>
+<tr>
+<td><code>ACCESS_TOKEN_MINUTES</code></td>
+<td>Token lifetime, default 60</td>
+</tr>
+<tr>
+<td><code>BOOTSTRAP_ADMIN_EMAIL</code>, <code>BOOTSTRAP_ADMIN_PASSWORD</code></td>
+<td>Optional first admin</td>
+</tr>
+<tr>
+<td><code>GLEIF_BASE_URL</code></td>
+<td>Default <code>https://api.gleif.org/api/v1</code></td>
+</tr>
+<tr>
+<td><code>ARES_BASE_URL</code>, <code>KRS_BASE_URL</code></td>
+<td>Czech ARES and Polish KRS endpoints; defaults in <code>.env.example</code></td>
+</tr>
+<tr>
+<td><code>ANTHROPIC_API_KEY</code>, <code>ANTHROPIC_MODEL</code></td>
+<td>Optional AI summary. Enabled only when both are set</td>
+</tr>
+<tr>
+<td><code>LOG_LEVEL</code></td>
+<td>Default INFO. Logs are JSON, one object per line</td>
+</tr>
+</tbody>
+</table>
+<h2 id="api">API</h2>
+<p>All routes except <code>/health</code> and <code>POST /api/auth/login</code> need <code>Authorization: Bearer &lt;token&gt;</code>. Writes need the analyst or admin role. User management needs admin. Interactive docs are at <code>/docs</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/auth/login</code>, <code>GET /api/auth/me</code></td>
+<td>Sign in, current user</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/users</code></td>
+<td>Admin: create and list users</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/entities</code>, <code>GET /api/entities/{id}</code></td>
+<td>Entities. Create returns 409 on a probable duplicate unless <code>force=true</code></td>
+</tr>
+<tr>
+<td><code>GET /api/entities/search?q=</code>, <code>POST /api/entities/resolve</code></td>
+<td>Fuzzy search and entity resolution with score and match/candidate decision</td>
+</tr>
+<tr>
+<td><code>POST /api/ownerships</code>, <code>GET /api/entities/{id}/ownerships</code></td>
+<td>Ownership links</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/investigations</code>, <code>GET /api/investigations/{id}/audit</code></td>
+<td>Investigations and their audit trail</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/investigations/{id}/documents</code></td>
+<td>Upload PDF or text (10 MB max), text is extracted and stored</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/investigations/{id}/evidence</code></td>
+<td>Evidence items</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/investigations/{id}/claims</code>, <code>PATCH /api/claims/{id}</code></td>
+<td>Claims and status changes</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/investigations/{id}/risks</code></td>
+<td>Risk signals (evidence required)</td>
+</tr>
+<tr>
+<td><code>GET /api/gleif/search?name=</code></td>
+<td>Live GLEIF search, nothing stored</td>
+</tr>
+<tr>
+<td><code>GET /api/registry/{country}/search?name=</code></td>
+<td>Live registry search (CZ only), nothing stored. Other supported countries answer 422</td>
+</tr>
+<tr>
+<td><code>POST /api/investigations/{id}/ingest/registry</code></td>
+<td>Body <code>{"country": "CZ", "registration_id": "00177041"}</code>; stores entity, evidence, claims, risk. Unsupported country: 422</td>
+</tr>
+<tr>
+<td><code>POST /api/investigations/{id}/ingest/gleif</code></td>
+<td>Body <code>{"lei": "..."}</code> or <code>{"name": "..."}</code>; stores entities, evidence, claims, ownership, risks</td>
+</tr>
+<tr>
+<td><code>POST/GET /api/investigations/{id}/reports</code>, <code>GET /api/reports/{id}</code>, <code>GET /api/reports/{id}/html</code></td>
+<td>Generate and read reports</td>
+</tr>
+<tr>
+<td><code>POST /api/reports/{id}/approve</code></td>
+<td>Human approval (analyst or admin)</td>
+</tr>
+</tbody>
+</table>
+<p>Ingestion by name accepts a result only when the fuzzy match against GLEIF legal names scores 90 or more; otherwise it returns 404 with candidate LEIs.</p>
+<h2 id="tests">Tests</h2>
+<p>Tests run against a real PostgreSQL database and build the schema through the Alembic migrations.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">-d</span> <span class="at">--name</span> oci-testdb <span class="at">-e</span> POSTGRES_USER=test <span class="at">-e</span> POSTGRES_PASSWORD=test <span class="at">-e</span> POSTGRES_DB=oci_test <span class="at">-p</span> 5433:5432 postgres:16</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span>                 <span class="co"># offline: GLEIF, ARES and KRS responses are recorded real payloads (tests/fixtures)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-m</span> live            <span class="co"># calls the real GLEIF, ARES and KRS APIs</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ruff</span> check .</span></code></pre></div>
+<p><code>DATABASE_URL</code> defaults to the container above when unset. The CI workflow (<code>.github/workflows/ci.yml</code>) runs ruff and pytest against a PostgreSQL service container on Ubuntu 24.04 (x86_64 and arm64). It runs ruff plus a database-free smoke test (<code>scripts/smoke.py</code>) on Ubuntu (22.04, 24.04, 26.04, and 24.04 on arm64), Windows Server (2022, 2025) and macOS 15 on Intel. A separate workflow (<code>.github/workflows/macos-arm-weekly.yml</code>) runs the same check on macOS 15 on arm64 once a week.</p>
+<p>The AI client is tested against a mocked HTTP transport only; see limitations.</p>
+<h2 id="security">Security</h2>
+<ul>
+<li>Passwords are hashed with bcrypt. Login runs a hash comparison for unknown users too, and returns the same 401 for both cases.</li>
+<li>JWT (HS256) with expiry. The server refuses to start with a short or placeholder <code>SECRET_KEY</code>.</li>
+<li>Role checks are enforced per route (viewer read-only; analyst write and approve; admin also manages users).</li>
+<li>Input is validated with pydantic. Report HTML is rendered with raw HTML disabled, and the UI escapes all values it inserts.</li>
+<li>The MCP server has no approval tool, no user-management tool and no delete tool. A report made through MCP is always a draft. A human approves it.</li>
+<li>The MCP server never prints the password or the token. Use a separate API user per AI platform, with the lowest role that works.</li>
+<li>No secrets in the repository. <code>.env</code> is git-ignored; <code>.env.example</code> holds placeholders only.</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li><p>GLEIF covers entities that have an LEI. Most companies and nearly all natural persons are not in it. Ownership percentages are not available from GLEIF.</p></li>
+<li><p>Company and person data beyond GLEIF and the CZ and PL registers must be entered manually or from documents. The registry connectors read company data only: no owners, no officers, no financials, and no sole traders (ARES natural-person legal forms are refused). The KRS extract carries no status field, so a Polish entity shows status unknown unless a winding-up section is present (see <code>docs/METHODOLOGY.md</code>).</p></li>
+<li><p>Document extraction supports text-based PDF and UTF-8 text. Scanned PDFs are rejected (no OCR). Extracted text is stored but not yet analysed automatically.</p></li>
+<li><p>Entity resolution loads all entity names into memory per search; fine for thousands of entities, not for millions.</p></li>
+<li><p>The AI summary path was not exercised against the live provider in this repository's verification (no key was available). It is covered by mocked-transport tests only.</p></li>
+<li><p>Tokens are stored in <code>sessionStorage</code> by the UI and cannot be revoked before expiry.</p></li>
+<li><p>No rate limiting, no password reset, no MFA.</p></li>
+<li><p>The stored report text says "DRAFT until approved" even after approval; approval state is in the report record and UI.</p></li>
+<li><p>Startup lines from uvicorn itself are plain text; application and request logs are JSON.</p></li>
+<li><p>The CI workflow (ruff and pytest) has run on GitHub Actions after the first push. <code>docs/VERIFICATION.md</code> records the state before that push.</p></li>
+<li><p>The MCP server supports stdio only. There is no hosted endpoint.</p></li>
+<li><p>The MCP server was tested only with the official MCP Python SDK client, not with a commercial AI product.</p></li>
+<li><p>The OpenAPI route needs a network path from the AI platform to your API. This project does not host one.</p></li>
+<li><p>The multi-arch image workflow and the Windows and macOS CI jobs exist in the repository. Their results are not recorded here until they have run on GitHub.</p></li>
+</ul>
+<h2 id="roadmap">Roadmap</h2>
+<ul>
+<li>More registry connectors (national company registers, sanctions and PEP lists) behind the same evidence model.</li>
+<li>Ownership graph traversal with effective-percentage calculation where percentages exist.</li>
+<li>OCR for scanned documents and claim extraction proposals from documents, always created as unverified.</li>
+<li>Token revocation, rate limiting, password reset.</li>
+<li>Trigram index for entity resolution at scale.</li>
+</ul>
+<h2 id="contact">Contact</h2>
+<p>Author: Hudisteanu Marius</p>
+<p>(contact through GitHub issues)</p>
+</article></div></main>
+<footer>Licence: MIT License. Source and issues: <a href="https://github.com/obywans/verbatix-corporate-intelligence">github.com/obywans/verbatix-corporate-intelligence</a>. Published by <a href="https://github.com/obywans">obywans</a>.</footer>
+</body></html>
