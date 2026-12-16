@@ -14,15 +14,7 @@ Public registry data is ingested live from the [GLEIF API](https://www.gleif.org
 
 **Can I use it?** No. It is a server program for professionals. Look at the pictures to see how it works.
 
-**En palabras sencillas (español):** Revisa una empresa antes de hacer negocios con ella. Muestra quién es el dueño, con qué otras empresas tiene vínculos y qué riesgos hay. Cada afirmación tiene que señalar su prueba: la fuente y la fecha. Una persona tiene que aprobar el informe final. Los datos vienen de registros públicos oficiales.
-
-**Para quién:** Bancos, inversores, abogados y consultores.
-
-**¿Puedo usarlo?** No. Es un programa de servidor para profesionales. Mira las imágenes para ver cómo funciona.
-
 New to these words? A short glossary (repository, open source, plugin, Docker and more) is on https://obywans.github.io/
-
-¿No conoces estas palabras? Hay un glosario corto (repositorio, código abierto, plugin, Docker y más) en https://obywans.github.io/
 
 ## Architecture
 
