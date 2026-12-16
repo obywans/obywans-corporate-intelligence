@@ -270,5 +270,3 @@ The AI client is tested against a mocked HTTP transport only; see limitations.
 Author: Hudisteanu Marius
 
 obywans@gmail.com
-
-Pages automation test marker 20261216.
